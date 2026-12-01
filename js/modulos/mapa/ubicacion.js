@@ -45,13 +45,16 @@ export function avatarDe(nombre) {
 }
 
 const PRECISION_VISIBLE_M = 100; // peor que esto se le cuenta a la pareja
-// La lectura de siempre, la que funcionaba desde el principio: una sola, por redes o GPS (la que el celular
-// tenga), de hasta 1 min atrás y con 12 s de espera. Exigir GPS fresco hacía fallar la lectura bajo techo.
+// Primero la lectura de siempre: una sola, por redes (wifi y antenas), de hasta 1 min atrás y con 12 s de
+// espera. En Android esa lectura sale de la «Precisión de la ubicación de Google»: si está apagada, falla
+// siempre aunque haya permiso. Por eso, si falla (salvo por falta de permiso), se intenta una vez con GPS,
+// aceptando una lectura de hasta 10 min atrás.
 export const OPCIONES_UBICACION = { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 };
+export const OPCIONES_GPS = { enableHighAccuracy: true, timeout: 20000, maximumAge: 600000 };
+const SIN_PERMISO = 1;
 
-export function buscarUbicacion(geo = globalThis.navigator?.geolocation) {
+function leerUna(geo, opciones) {
   return new Promise((listo, fallo) => {
-    if (!geo) { fallo(new Error('sin-geolocalizacion')); return; }
     geo.getCurrentPosition(
       (p) => {
         const punto = { lat: p.coords.latitude, lng: p.coords.longitude };
@@ -59,9 +62,20 @@ export function buscarUbicacion(geo = globalThis.navigator?.geolocation) {
         listo(punto);
       },
       (e) => fallo(e),
-      OPCIONES_UBICACION,
+      opciones,
     );
   });
+}
+
+export async function buscarUbicacion(geo = globalThis.navigator?.geolocation) {
+  if (!geo) throw new Error('sin-geolocalizacion');
+  try {
+    return await leerUna(geo, OPCIONES_UBICACION);
+  } catch (e) {
+    if (e?.code === SIN_PERMISO) throw e;
+    console.warn('Okupa: la lectura rápida de ubicación falló, se intenta con GPS', e?.code, e?.message);
+    return leerUna(geo, OPCIONES_GPS);
+  }
 }
 
 // Lo que se le cuenta a la pareja junto a la hora: solo si la ubicación es aproximada o salió imprecisa.

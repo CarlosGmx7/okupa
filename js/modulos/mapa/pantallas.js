@@ -100,7 +100,7 @@ export function crearPantallasMapa() {
       punto = await buscarUbicacion();
     } catch (e) {
       console.warn('Okupa: no se pudo leer la ubicación', e);
-      estado.textContent = `${MOTIVO_UBICACION[e?.code] || 'No se pudo leer tu ubicación ahora'}: se muestra la última que quedó guardada.`;
+      estado.textContent = `${MOTIVO_UBICACION[e?.code] || `No se pudo leer tu ubicación ahora (${e?.code ?? e?.message ?? 'sin código'})`}: se muestra la última que quedó guardada.`;
     }
     if (punto) {
       try {

@@ -4,7 +4,7 @@ import { almacenEnMemoria } from './pareja.prueba.js';
 import { crearPareja, unirse } from '../js/nucleo/pareja.js';
 import {
   redondearAproximada, distanciaKm, minutosMoto, minutosSinRuta, formatearDistancia, haceCuanto, avatarDe,
-  guardarUbicacion, leerUbicaciones, buscarUbicacion, textoPrecision, OPCIONES_UBICACION,
+  guardarUbicacion, leerUbicaciones, buscarUbicacion, textoPrecision, OPCIONES_UBICACION, OPCIONES_GPS,
 } from '../js/modulos/mapa/ubicacion.js';
 import { calcularRuta } from '../js/modulos/mapa/ruta.js';
 
@@ -76,14 +76,13 @@ prueba('mapa: cada uno guarda su ubicación y ve la del otro; aproximada se redo
   verdadero(typeof u.a.horaMs === 'number');
 });
 
-// ---- Buscar la ubicación: la lectura de siempre, una sola y rápida ----
+// ---- Buscar la ubicación: la lectura rápida y, si falla, una con GPS ----
 
 function geoFalsa() {
   const g = {
-    opciones: null, unaVez: null, vigilada: false,
-    watchPosition() { g.vigilada = true; return 7; },
-    clearWatch() {},
-    getCurrentPosition(ok, error, opciones) { g.unaVez = { ok, error }; g.opciones = opciones; },
+    pedidas: [],
+    getCurrentPosition(ok, error, opciones) { g.pedidas.push({ ok, error, opciones }); },
+    get ultima() { return g.pedidas.at(-1); },
   };
   return g;
 }
@@ -91,33 +90,51 @@ const posicion = (lat, lng, accuracy) => ({ coords: { latitude: lat, longitude: 
 async function codigoDeError(promesa) {
   try { await promesa; return 'no falló'; } catch (e) { return e.code; }
 }
+const tic = () => new Promise((r) => setTimeout(r, 0));
 
-prueba('mapa: pide la ubicación como al principio: una lectura rápida, sin GPS forzado', async () => {
+prueba('mapa: primero la lectura rápida de siempre; si sirve, no prende el GPS', async () => {
   const geo = geoFalsa();
   const promesa = buscarUbicacion(geo);
-  igual(geo.opciones, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
-  igual(OPCIONES_UBICACION, geo.opciones);
-  geo.unaVez.ok(posicion(4.7112, -74.0722, 800.4));
+  igual(geo.ultima.opciones, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
+  igual(OPCIONES_UBICACION, geo.ultima.opciones);
+  geo.ultima.ok(posicion(4.7112, -74.0722, 800.4));
   igual(await promesa, { lat: 4.7112, lng: -74.0722, precision: 800 });
-  igual(geo.vigilada, false, 'no debe quedarse escuchando el GPS');
+  igual(geo.pedidas.length, 1);
+});
+
+prueba('mapa: si la lectura rápida falla (sin redes o tarda), intenta una vez con GPS', async () => {
+  for (const codigo of [2, 3]) {
+    const geo = geoFalsa();
+    const promesa = buscarUbicacion(geo);
+    geo.ultima.error({ code: codigo });
+    await tic();
+    igual(geo.pedidas.length, 2);
+    igual(geo.ultima.opciones, { enableHighAccuracy: true, timeout: 20000, maximumAge: 600000 });
+    igual(OPCIONES_GPS, geo.ultima.opciones);
+    geo.ultima.ok(posicion(4.7, -74.0, 12));
+    igual(await promesa, { lat: 4.7, lng: -74.0, precision: 12 });
+  }
+});
+
+prueba('mapa: sin permiso no insiste; si el GPS también falla, da su error', async () => {
+  const sinPermiso = geoFalsa();
+  const p1 = buscarUbicacion(sinPermiso);
+  sinPermiso.ultima.error({ code: 1 });
+  igual(await codigoDeError(p1), 1);
+  igual(sinPermiso.pedidas.length, 1);
+  const nada = geoFalsa();
+  const p2 = buscarUbicacion(nada);
+  nada.ultima.error({ code: 2 });
+  await tic();
+  nada.ultima.error({ code: 3 });
+  igual(await codigoDeError(p2), 3);
 });
 
 prueba('mapa: si el celular no da la precisión, igual sirve la ubicación', async () => {
   const geo = geoFalsa();
   const promesa = buscarUbicacion(geo);
-  geo.unaVez.ok(posicion(4.7112, -74.0722, null));
+  geo.ultima.ok(posicion(4.7112, -74.0722, null));
   igual(await promesa, { lat: 4.7112, lng: -74.0722 });
-});
-
-prueba('mapa: los errores del celular pasan tal cual (sin permiso, sin respuesta)', async () => {
-  const sinPermiso = geoFalsa();
-  const p1 = buscarUbicacion(sinPermiso);
-  sinPermiso.unaVez.error({ code: 1 });
-  igual(await codigoDeError(p1), 1);
-  const mudo = geoFalsa();
-  const p2 = buscarUbicacion(mudo);
-  mudo.unaVez.error({ code: 3 });
-  igual(await codigoDeError(p2), 3);
 });
 
 prueba('mapa: sin geolocalización en el navegador, falla', async () => {
