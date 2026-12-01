@@ -78,8 +78,11 @@ export function intentarAvanzar(nube, pareja, id, { ronda }) {
   });
 }
 
+// Además de la escucha, se lee la sala cada 4 s: si la escucha del celular se queda callada, el juego
+// sigue y no se cree que el otro se fue (el latido llega cada 5 s; «se salió» sale a los 20 s sin latido).
+const SONDEO_JUEGO_MS = 4000;
 export const escucharPartida = (nube, pareja, id, fn) =>
-  nube.escuchar(rutaPartida(pareja, id), (datos) => fn(datos ? { ...datos, id } : null));
+  nube.escuchar(rutaPartida(pareja, id), (datos) => fn(datos ? { ...datos, id } : null), { sondeoMs: SONDEO_JUEGO_MS });
 
 // Señal de vida para que el otro sepa si este celular sigue en la partida.
 export function latir(nube, pareja, id, { cadaMs = 5000 } = {}) {

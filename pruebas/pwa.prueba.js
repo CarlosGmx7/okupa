@@ -161,7 +161,7 @@ prueba('pwa: manifest con nombre, colores e íconos', async () => {
   verdadero(m.icons.some((i) => i.sizes === '192x192'), 'falta 192');
 });
 
-prueba('pwa: la caché de esta versión es okupa-v28', async () => {
+prueba('pwa: la caché de esta versión es okupa-v29', async () => {
   const texto = await (await fetch('sw.js')).text();
-  verdadero(texto.includes("const CACHE = 'okupa-v28';"), texto.split('\n').find((l) => l.startsWith('const CACHE')));
+  verdadero(texto.includes("const CACHE = 'okupa-v29';"), texto.split('\n').find((l) => l.startsWith('const CACHE')));
 });

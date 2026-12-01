@@ -94,3 +94,81 @@ prueba('nube: el cargador por defecto pide app-check solo cuando se necesita', a
   const sdk = await cargarSdkDefecto({ conAppCheck: true, importar });
   verdadero(pedidos.includes('firebase-app-check.js') && sdk.appCheck, 'con App Check lo descarga');
 });
+
+// ---- Escuchar: se reabre sola si se corta y, con sondeo, lee cuando la escucha se queda callada ----
+
+function escenaEscucha() {
+  const llamadas = [];
+  const sdk = sdkFalso(llamadas);
+  const e = { oyentes: [], cancelados: 0, servidor: { x: 1 }, lecturas: 0, pendientes: [] };
+  const foto = (datos, fromCache = false) => ({ exists: () => datos != null, data: () => datos, metadata: { fromCache } });
+  sdk.fs.doc = (db, ruta) => ruta;
+  sdk.fs.onSnapshot = (ruta, ok, error) => { const o = { ok, error }; e.oyentes.push(o); return () => { e.cancelados += 1; }; };
+  sdk.fs.getDoc = async () => { e.lecturas += 1; const datos = e.servidor; if (e.getDocEspera) await e.getDocEspera; return foto(datos); };
+  e.foto = foto;
+  const reloj = {
+    poner: (fn, ms) => { e.pendientes.push({ fn, ms, vivo: true }); return e.pendientes.length - 1; },
+    quitar: (id) => { e.pendientes[id].vivo = false; },
+  };
+  // Corre los relojes vivos de `ms` (uno por uno, como pasaría en el tiempo).
+  e.saltar = async (ms) => {
+    for (const p of e.pendientes.filter((x) => x.vivo && x.ms === ms)) { p.vivo = false; p.fn(); }
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+  };
+  e.nube = crearNube({ config: { projectId: 'p' }, anfitrion: 'x', global: {}, cargarSdk: async () => sdk, reloj });
+  return e;
+}
+const tic = () => new Promise((r) => setTimeout(r, 0));
+
+prueba('nube: si la escucha se corta, se vuelve a abrir sola', async () => {
+  const e = escenaEscucha();
+  const vistos = [];
+  const cortar = e.nube.escuchar('a/b', (d) => vistos.push(d));
+  await tic(); await tic();
+  igual(e.oyentes.length, 1);
+  e.oyentes[0].ok(e.foto({ v: 1 }));
+  e.oyentes[0].error({ code: 'unavailable' });
+  await e.saltar(2000);
+  igual(e.oyentes.length, 2, 'se abrió otra escucha');
+  e.oyentes[1].ok(e.foto({ v: 2 }));
+  igual(vistos, [{ v: 1 }, { v: 2 }]);
+  cortar();
+  igual(e.cancelados, 1);
+});
+
+prueba('nube: con sondeo, si la escucha se queda callada, la lectura trae el cambio', async () => {
+  const e = escenaEscucha();
+  const vistos = [];
+  const cortar = e.nube.escuchar('a/b', (d) => vistos.push(d), { sondeoMs: 4000 });
+  await tic(); await tic();
+  e.oyentes[0].ok(e.foto({ senal: 1 }));
+  e.servidor = { senal: 1 };
+  await e.saltar(4000);
+  igual(vistos, [{ senal: 1 }], 'sin cambios no se repite');
+  e.servidor = { senal: 2 }; // la escucha no avisa
+  await e.saltar(4000);
+  igual(vistos, [{ senal: 1 }, { senal: 2 }]);
+  cortar();
+  await e.saltar(4000);
+  igual(e.lecturas, 2, 'al cortar deja de leer');
+});
+
+prueba('nube: una lectura del sondeo no pisa una foto de la escucha que llegó mientras tanto', async () => {
+  const e = escenaEscucha();
+  const vistos = [];
+  e.nube.escuchar('a/b', (d) => vistos.push(d), { sondeoMs: 4000 });
+  await tic(); await tic();
+  e.oyentes[0].ok(e.foto({ ronda: 1 }));
+  // La lectura se queda esperando la respuesta del servidor (con datos de antes)...
+  let responder;
+  e.getDocEspera = new Promise((r) => { responder = r; });
+  e.servidor = { ronda: 0 };
+  const salto = e.saltar(4000);
+  await tic();
+  // ...mientras tanto la escucha trae la ronda 2, y después llega la lectura vieja.
+  e.oyentes[0].ok(e.foto({ ronda: 2 }));
+  responder();
+  await salto; await tic();
+  igual(vistos, [{ ronda: 1 }, { ronda: 2 }]);
+});

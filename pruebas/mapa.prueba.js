@@ -144,3 +144,9 @@ prueba('mapa: la precisión solo se menciona cuando es mala', () => {
   igual(textoPrecision({ aproximada: true, precision: 900 }), ' · aprox.');
   igual(textoPrecision({}), '');
 });
+prueba('mapa: el aviso dice qué respondió el celular al pedir la ubicación', async () => {
+  const { MOTIVO_UBICACION } = await import('../js/modulos/mapa/pantallas.js');
+  verdadero(MOTIVO_UBICACION[1].includes('permiso'), MOTIVO_UBICACION[1]);
+  verdadero(MOTIVO_UBICACION[2].includes('apagada'), MOTIVO_UBICACION[2]);
+  verdadero(MOTIVO_UBICACION[3].includes('tardó'), MOTIVO_UBICACION[3]);
+});

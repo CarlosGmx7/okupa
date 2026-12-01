@@ -11,6 +11,12 @@ export { cargarMapLibre };
 const CLAVE_APROXIMADA = 'okupa:mapa:aproximada';
 const CLAVE_CAPAS = 'okupa:mapa:capas';
 const ROJO_RUTA = '#e0292f';
+// Lo que respondió el celular al pedirle la ubicación (códigos del navegador), para saber qué falló.
+export const MOTIVO_UBICACION = {
+  1: 'No hay permiso de ubicación para Okupa en Chrome',
+  2: 'El celular no tiene tu ubicación (¿la ubicación del teléfono está apagada?)',
+  3: 'El celular tardó demasiado en dar tu ubicación',
+};
 const COLOR_LUGAR = { a: '#c9a45c', b: '#a8344f' };
 
 function elementoPareja({ nombre, lugar, ubicacion }) {
@@ -94,9 +100,7 @@ export function crearPantallasMapa() {
       punto = await buscarUbicacion();
     } catch (e) {
       console.warn('Okupa: no se pudo leer la ubicación', e);
-      estado.textContent = e?.code === 1
-        ? 'No diste permiso de ubicación: se muestra la última que quedó guardada.'
-        : 'No se pudo leer tu ubicación ahora: se muestra la última que quedó guardada.';
+      estado.textContent = `${MOTIVO_UBICACION[e?.code] || 'No se pudo leer tu ubicación ahora'}: se muestra la última que quedó guardada.`;
     }
     if (punto) {
       try {

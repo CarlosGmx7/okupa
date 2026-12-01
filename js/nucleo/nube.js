@@ -38,6 +38,9 @@ export async function cargarSdkDefecto({ conAppCheck = false, importar = (url) =
   }
 }
 
+const REINTENTO_MIN_MS = 2000;
+const REINTENTO_MAX_MS = 60000;
+
 function conTiempoLimite(promesa) {
   let reloj;
   const limite = new Promise((_, rechazar) => {
@@ -52,6 +55,7 @@ const ANFITRIONES_LOCALES = ['localhost', '127.0.0.1'];
 export function crearNube({
   config, emuladores = null, nombreApp = '[DEFAULT]', cargarSdk = cargarSdkDefecto, claveRecaptcha = null,
   anfitrion = globalThis.location?.hostname, global = globalThis,
+  reloj = { poner: (fn, ms) => setTimeout(fn, ms), quitar: (id) => clearTimeout(id) },
 } = {}) {
   let preparado = null;
   let sdk = null;
@@ -105,18 +109,59 @@ export function crearNube({
       leer: async (ruta) => datosDe(await t.get(fs.doc(db, ruta))),
       escribir: (ruta, datos, { combinar = false } = {}) => { t.set(fs.doc(db, ruta), datos, { merge: combinar }); },
     }))),
-    escuchar(ruta, fn) {
+    // Escucha un documento. Si la escucha se corta, se vuelve a abrir sola (con espera creciente). Con
+    // `sondeoMs`, además se lee el documento cada tanto: en el celular la escucha a veces se queda callada
+    // sin dar error, y en un juego eso hacía creer que el otro se había ido. Una lectura solo se usa si
+    // no llegó ninguna foto de la escucha mientras se leía (así nunca pisa algo más nuevo) y si cambió algo.
+    escuchar(ruta, fn, { sondeoMs = 0 } = {}) {
       let cancelar = null;
       let activo = true;
-      conDb((db, fs) => {
+      let espera = REINTENTO_MIN_MS;
+      let reintento = null;
+      let sondeo = null;
+      let fotos = 0;
+      let ultima;
+      const entregar = (datos) => { ultima = JSON.stringify(datos); fn(datos); };
+      const reabrir = () => {
         if (!activo) return;
-        cancelar = fs.onSnapshot(fs.doc(db, ruta), (foto) => {
-          // Sin red, un documento que no está en la caché llega como "no existe": no es cierto, se ignora.
-          if (foto.metadata.fromCache && !foto.exists()) return;
-          fn(datosDe(foto));
-        }, (e) => console.warn('Okupa: escucha cortada', traducir(e)));
-      }).catch((e) => console.warn('Okupa: no se pudo escuchar', e));
-      return () => { activo = false; cancelar?.(); };
+        reintento = reloj.poner(abrir, espera);
+        espera = Math.min(espera * 2, REINTENTO_MAX_MS);
+      };
+      function abrir() {
+        reintento = null;
+        conDb((db, fs) => {
+          if (!activo) return;
+          cancelar = fs.onSnapshot(fs.doc(db, ruta), (foto) => {
+            // Sin red, un documento que no está en la caché llega como "no existe": no es cierto, se ignora.
+            if (!activo || (foto.metadata.fromCache && !foto.exists())) return;
+            espera = REINTENTO_MIN_MS;
+            fotos += 1;
+            entregar(datosDe(foto));
+          }, (e) => {
+            console.warn('Okupa: escucha cortada', traducir(e));
+            cancelar = null;
+            reabrir();
+          });
+        }).catch((e) => { console.warn('Okupa: no se pudo escuchar', e); reabrir(); });
+      }
+      async function leerDeNuevo() {
+        const antes = fotos;
+        try {
+          const foto = await conDb((db, fs) => fs.getDoc(fs.doc(db, ruta)));
+          if (!activo || fotos !== antes || (foto.metadata?.fromCache && !foto.exists())) return;
+          const datos = datosDe(foto);
+          if (JSON.stringify(datos) !== ultima) entregar(datos);
+        } catch { /* sin red: la próxima vuelta lo intenta otra vez */ }
+        if (activo) sondeo = reloj.poner(leerDeNuevo, sondeoMs);
+      }
+      abrir();
+      if (sondeoMs > 0) sondeo = reloj.poner(leerDeNuevo, sondeoMs);
+      return () => {
+        activo = false;
+        cancelar?.();
+        if (reintento !== null) reloj.quitar(reintento);
+        if (sondeo !== null) reloj.quitar(sondeo);
+      };
     },
     horaServidor: () => (sdk ? sdk.fs.serverTimestamp() : Date.now()),
     // La app de Firebase, para servicios que no pasan por aquí (las notificaciones).
