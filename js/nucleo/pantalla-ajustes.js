@@ -7,6 +7,7 @@ import { PORTADA_ORIGINAL, fuentePortada, abrirEditorPortada } from './portada.j
 import { leerPreferencias } from './notificaciones.js';
 import { descargarCopia, abrirHojaRecuperar, validadoresDe } from './respaldo.js';
 import { VERSION, FECHA_VERSION } from './version.js';
+import { grupoUbicacion } from './ajustes-ubicacion.js';
 
 // «Versión 28 · 1 de diciembre de 2026», al final de Ajustes.
 export function textoVersion(version = VERSION, fecha = FECHA_VERSION) {
@@ -194,6 +195,7 @@ export function pantallaAjustes(contenedor, _params, ctx) {
       interruptor(almacen, 'sonidos', 'Sonidos', 'En un match, al acertar y al guardar'),
       interruptor(almacen, 'vibracion', 'Vibración al tocar', hayVibracion ? null : 'En iPhone no está disponible')),
     ctx.notificaciones ? grupoNotificaciones(almacen, ctx.notificaciones) : '',
+    grupoUbicacion(ctx.ubicacion),
     grupo('Copia de seguridad',
       el('p', { clase: 'fila-ajuste-nota grupo-ajustes-nota' }, 'Guarda en un archivo tus preguntas, progreso, ajustes y foto, para no perderlos o pasarlos a otro celular. La pareja se vuelve a enlazar con el código.'),
       el('button', { clase: 'fila-ajuste fila-ajuste-enlace', type: 'button', onclick: () => descargarCopia(almacen) },

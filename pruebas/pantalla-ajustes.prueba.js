@@ -26,7 +26,7 @@ prueba('inicio: el engranaje lleva a Ajustes', () => {
 prueba('ajustes: se pinta con los grupos y filas', () => {
   const { div } = pintar();
   igual(div.querySelector('h1')?.textContent, 'Ajustes');
-  igual([...div.querySelectorAll('.grupo-ajustes-titulo')].map((h) => h.textContent), ['Tema', 'Letra', 'Interfaz del inicio', 'Foto', 'Sonidos y vibración', 'Copia de seguridad', 'Datos']);
+  igual([...div.querySelectorAll('.grupo-ajustes-titulo')].map((h) => h.textContent), ['Tema', 'Letra', 'Interfaz del inicio', 'Foto', 'Sonidos y vibración', 'Ubicación', 'Copia de seguridad', 'Datos']);
   for (const t of ['Guardar copia', 'Recuperar copia']) verdadero(texto(div).includes(t), `falta "${t}"`);
   verdadero(div.querySelector('.ajustes-pie a[href="#/privacidad"]'), 'falta el enlace a la política');
   for (const t of ['Vino y dorado', 'Grafito y rosa', 'Foto de inicio', 'Sonidos', 'Vibración al tocar', 'Datos de la pareja', 'Borrar datos de este celular', 'Acerca de Okupa']) {
@@ -114,7 +114,7 @@ const filaDe = (div, texto) => [...div.querySelectorAll('.fila-ajuste')].find((f
 prueba('ajustes: notificaciones apagadas muestran solo el interruptor general', () => {
   const almacen = almacenEnMemoria();
   const { div } = pintar({ almacen, notificaciones: notifFalsa(almacen) });
-  igual([...div.querySelectorAll('.grupo-ajustes-titulo')].map((h) => h.textContent), ['Tema', 'Letra', 'Interfaz del inicio', 'Foto', 'Sonidos y vibración', 'Notificaciones', 'Copia de seguridad', 'Datos']);
+  igual([...div.querySelectorAll('.grupo-ajustes-titulo')].map((h) => h.textContent), ['Tema', 'Letra', 'Interfaz del inicio', 'Foto', 'Sonidos y vibración', 'Notificaciones', 'Ubicación', 'Copia de seguridad', 'Datos']);
   verdadero(filaDe(div, 'Notificaciones'));
   verdadero(!filaDe(div, 'Recordatorio del Diario') && !div.querySelector('input[type="time"]'));
 });
@@ -225,4 +225,39 @@ prueba('ajustes: fuera de la APK no queda un «null» suelto en la pantalla', ()
   const { div } = pintar({ apk: { enApk: false, versionCode: null } });
   const t = div.textContent; const i = t.indexOf('null');
   verdadero(i < 0, t.slice(Math.max(0, i - 80), i + 20));
+});
+
+// ---- Ubicación en Ajustes ----
+import { grupoUbicacion, textoRespuesta } from '../js/nucleo/ajustes-ubicacion.js';
+
+const esperarHasta = async (fn) => { for (let i = 0; i < 50 && !fn(); i++) await new Promise((r) => setTimeout(r, 5)); };
+const botonProbar = (g) => [...g.querySelectorAll('button')].find((b) => b.textContent.includes('Probar ubicación'));
+
+prueba('ajustes ubicación: muestra el permiso del navegador', async () => {
+  const g = grupoUbicacion({ geo: {}, permisos: { query: async () => ({ state: 'denied' }) }, buscar: async () => ({}) });
+  await esperarHasta(() => g.textContent.includes('Bloqueada'));
+  verdadero(g.textContent.includes('Permiso del navegador') && g.textContent.includes('Bloqueada en el navegador'), g.textContent);
+});
+
+prueba('ajustes ubicación: Probar dice la precisión si funciona', async () => {
+  const g = grupoUbicacion({ geo: {}, permisos: { query: async () => ({ state: 'granted' }) }, buscar: async () => ({ lat: 1, lng: 2, precision: 35 }) });
+  botonProbar(g).click();
+  await esperarHasta(() => g.textContent.includes('Funciona'));
+  verdadero(g.textContent.includes('Funciona: te ubicó con una precisión de ±35 m.'), g.textContent);
+});
+
+prueba('ajustes ubicación: si falla, dice qué hacer y el código del celular', async () => {
+  const g = grupoUbicacion({ geo: {}, permisos: { query: async () => { throw new Error('no'); } },
+    buscar: async () => { throw Object.assign(new Error('x'), { code: 1, message: 'User denied Geolocation' }); } });
+  botonProbar(g).click();
+  await esperarHasta(() => g.textContent.includes('código'));
+  verdadero(g.textContent.includes('Brave o Chrome') && g.textContent.includes('(código 1: User denied Geolocation)'), g.textContent);
+  verdadero(textoRespuesta({ code: 2, message: '' }).includes('Precisión de la ubicación de Google'));
+  verdadero(textoRespuesta({}).startsWith('No se pudo leer la ubicación. (código ?'));
+});
+
+prueba('ajustes ubicación: sin geolocalización en el navegador, el botón queda apagado', () => {
+  const g = grupoUbicacion({ geo: null, permisos: null });
+  verdadero(botonProbar(g).disabled);
+  verdadero(g.textContent.includes('Este navegador no da la ubicación'));
 });

@@ -7,7 +7,7 @@ const ESPERADOS = [
   'js/nucleo/nube.js', 'js/nucleo/nube-config.js', 'js/nucleo/pareja.js', 'js/nucleo/esperando.js', 'js/nucleo/entrar-sala.js', 'js/nucleo/pantallas-pareja.js', 'js/nucleo/solicitudes-ui.js', 'js/nucleo/precalentar.js', 'js/nucleo/apk.js',
   'js/compartido/ingles.js',
   'js/modulos/mapa/modulo.js', 'js/modulos/mapa/pantallas.js', 'js/modulos/mapa/ubicacion.js', 'js/modulos/mapa/ruta.js', 'js/modulos/mapa/motor.js', 'js/modulos/mapa/lugares.js', 'js/modulos/mapa/lugares-ui.js',
-  'js/nucleo/portada.js', 'js/nucleo/ajustes.js', 'js/nucleo/tema.js', 'js/nucleo/iconos.js', 'js/nucleo/sonidos.js', 'js/nucleo/pantalla-ajustes.js', 'js/nucleo/version.js', 'js/nucleo/avisos.js', 'js/nucleo/notificaciones.js',
+  'js/nucleo/portada.js', 'js/nucleo/ajustes.js', 'js/nucleo/tema.js', 'js/nucleo/iconos.js', 'js/nucleo/sonidos.js', 'js/nucleo/pantalla-ajustes.js', 'js/nucleo/version.js', 'js/nucleo/ajustes-ubicacion.js', 'js/nucleo/avisos.js', 'js/nucleo/notificaciones.js',
     'js/nucleo/respaldo.js', 'js/nucleo/privacidad.js', 'js/nucleo/bienvenida.js', 'privacidad.html',
   'js/modulos/match/modulo.js', 'js/modulos/match/logica.js', 'js/modulos/match/pantallas.js',
   'data/match/tarjetas.json',
@@ -161,7 +161,7 @@ prueba('pwa: manifest con nombre, colores e íconos', async () => {
   verdadero(m.icons.some((i) => i.sizes === '192x192'), 'falta 192');
 });
 
-prueba('pwa: la caché de esta versión es okupa-v29', async () => {
+prueba('pwa: la caché de esta versión es okupa-v30', async () => {
   const texto = await (await fetch('sw.js')).text();
-  verdadero(texto.includes("const CACHE = 'okupa-v29';"), texto.split('\n').find((l) => l.startsWith('const CACHE')));
+  verdadero(texto.includes("const CACHE = 'okupa-v30';"), texto.split('\n').find((l) => l.startsWith('const CACHE')));
 });
