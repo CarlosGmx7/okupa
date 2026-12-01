@@ -13,6 +13,16 @@ La APK no se actualiza sola. Okupa avisa dentro de la app («Hay una versión nu
 
 Los celulares que ya tienen la APK 1 no tienen `?apk` y se reconocen por venir de la app; no hay que tocarlos. Quien toca «Ahora no» no vuelve a ver el aviso de esa versión, pero sí el de una versión mayor.
 
+## La ubicación dentro de la APK
+
+La «delegación de ubicación» de Bubblewrap (`features.locationDelegation` en `twa-manifest.json`) tiene que estar **apagada**. Con ella prendida, el navegador le pide la ubicación a la APK en vez de leerla él mismo, y con Brave nunca llega: el mapa dice «El celular tardó demasiado… (código 3: Timeout expired)», aunque en Brave o Chrome normal sí funciona (comprobado el 2026-12-01). Apagada, la ubicación la da el navegador con el permiso del sitio, igual que en la web.
+
+```json
+"features": {
+  "locationDelegation": { "enabled": false }
+}
+```
+
 ## Los avisos dejan de llegar a los 60 días
 
 GitHub apaga solo los flujos programados (cron) de un repositorio sin actividad durante 60 días. Si las notificaciones dejan de llegar:
