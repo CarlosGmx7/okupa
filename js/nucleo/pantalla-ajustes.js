@@ -6,6 +6,14 @@ import { puedeVibrar as vibracionDisponible } from './sonidos.js';
 import { PORTADA_ORIGINAL, fuentePortada, abrirEditorPortada } from './portada.js';
 import { leerPreferencias } from './notificaciones.js';
 import { descargarCopia, abrirHojaRecuperar, validadoresDe } from './respaldo.js';
+import { VERSION, FECHA_VERSION } from './version.js';
+
+// «Versión 28 · 1 de diciembre de 2026», al final de Ajustes.
+export function textoVersion(version = VERSION, fecha = FECHA_VERSION) {
+  const [a, m, d] = fecha.split('-').map(Number);
+  const dia = new Date(a, m - 1, d).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `Versión ${version} · ${dia}`;
+}
 
 export const MOTIVOS = {
   'sin-pareja': () => ['Enlaza tu pareja para recibir avisos', ' · ', el('a', { href: '#/pareja' }, 'Enlazar')],
@@ -185,7 +193,7 @@ export function pantallaAjustes(contenedor, _params, ctx) {
     grupo('Sonidos y vibración',
       interruptor(almacen, 'sonidos', 'Sonidos', 'En un match, al acertar y al guardar'),
       interruptor(almacen, 'vibracion', 'Vibración al tocar', hayVibracion ? null : 'En iPhone no está disponible')),
-    ctx.notificaciones ? grupoNotificaciones(almacen, ctx.notificaciones) : null,
+    ctx.notificaciones ? grupoNotificaciones(almacen, ctx.notificaciones) : '',
     grupo('Copia de seguridad',
       el('p', { clase: 'fila-ajuste-nota grupo-ajustes-nota' }, 'Guarda en un archivo tus preguntas, progreso, ajustes y foto, para no perderlos o pasarlos a otro celular. La pareja se vuelve a enlazar con el código.'),
       el('button', { clase: 'fila-ajuste fila-ajuste-enlace', type: 'button', onclick: () => descargarCopia(almacen) },
@@ -203,9 +211,10 @@ export function pantallaAjustes(contenedor, _params, ctx) {
           recargar();
         } },
       el('span', { clase: 'fila-ajuste-titulo' }, 'Borrar datos de este celular'))),
-    ctx.apk?.enApk ? el('p', { clase: 'ajustes-pie' }, `App instalada: versión ${ctx.apk.versionCode}`) : null,
+    ctx.apk?.enApk ? el('p', { clase: 'ajustes-pie' }, `App instalada: versión ${ctx.apk.versionCode}`) : '', // append nativo: null se pintaría «null»
     el('p', { clase: 'ajustes-pie' },
       el('a', { href: '#/acerca' }, 'Acerca de Okupa ›'), ' · ',
       el('a', { href: '#/privacidad' }, 'Privacidad ›')),
+    el('p', { clase: 'ajustes-pie ajustes-version' }, textoVersion()),
   );
 }

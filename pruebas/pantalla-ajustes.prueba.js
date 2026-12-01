@@ -1,7 +1,8 @@
 import { prueba, igual, verdadero } from './corredor.js';
 import { almacenEnMemoria } from './pareja.prueba.js';
 import { leerAjustes } from '../js/nucleo/ajustes.js';
-import { pantallaAjustes } from '../js/nucleo/pantalla-ajustes.js';
+import { pantallaAjustes, textoVersion } from '../js/nucleo/pantalla-ajustes.js';
+import { VERSION, FECHA_VERSION } from '../js/nucleo/version.js';
 import { pantallaInicio, pantallaAcerca } from '../js/nucleo/inicio.js';
 import { guardarPreferencias } from '../js/nucleo/notificaciones.js';
 
@@ -205,4 +206,23 @@ prueba('ajustes: interfaz del inicio con Moderna, Simple y Clásica, Moderna mar
   igual([...grupo.querySelectorAll('[aria-checked="true"]')].map((b) => b.dataset.inicio), ['clasica']);
   grupo.querySelector('[data-inicio="moderna"]').click();
   igual(leerAjustes(almacen).inicio, 'moderna');
+});
+
+prueba('ajustes: al final dice la versión publicada y su fecha', () => {
+  const { div } = pintar();
+  const pies = [...div.querySelectorAll('.ajustes-pie')];
+  igual(pies.at(-1).textContent, textoVersion());
+  igual(textoVersion(28, '2026-12-01'), 'Versión 28 · 1 de diciembre de 2026');
+});
+
+prueba('ajustes: la versión que se muestra es la de la caché de sw.js', async () => {
+  const sw = await (await fetch('sw.js', { cache: 'no-store' })).text();
+  verdadero(sw.includes(`const CACHE = 'okupa-v${VERSION}';`), `version.js dice ${VERSION} y sw.js no`);
+  verdadero(/^\d{4}-\d{2}-\d{2}$/.test(FECHA_VERSION), FECHA_VERSION);
+});
+
+prueba('ajustes: fuera de la APK no queda un «null» suelto en la pantalla', () => {
+  const { div } = pintar({ apk: { enApk: false, versionCode: null } });
+  const t = div.textContent; const i = t.indexOf('null');
+  verdadero(i < 0, t.slice(Math.max(0, i - 80), i + 20));
 });
