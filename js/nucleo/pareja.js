@@ -121,8 +121,9 @@ export async function lugaresDe(nube, codigo) {
 }
 
 // ── Cambio de celular con aprobación ────────────────────────────────────────────────────────────
-// El celular nuevo deja una solicitud en parejas/{codigo}/solicitudes/{lugar}. La aprueba el celular
-// que hoy tiene ese lugar; sin él, el nuevo entra a los 7 días si nadie la rechazó. Quién puede hacer
+// El celular nuevo deja una solicitud en parejas/{codigo}/solicitudes/{lugar}. La aprueba al instante el
+// celular que hoy tiene ese lugar o la pareja (por si se borraron los datos); si ninguno puede, el nuevo
+// entra a los 7 días si nadie la rechazó. Quién puede hacer
 // cada cosa lo deciden las reglas de Firestore: aquí solo se lee y se escribe.
 
 const CLAVE_SOLICITUD = 'okupa:solicitud';
@@ -255,25 +256,27 @@ export async function solicitudesDe(nube, pareja, ahoraMs = Date.now()) {
   });
 }
 
-// Solo el celular que tiene el lugar lo entrega al que lo pidió. Después este celular queda por fuera.
+// Lo entrega el celular que tiene el lugar (y después queda por fuera) o la pareja, que sigue enlazada:
+// así, quien borró los datos de la app vuelve a entrar al instante con la aprobación del otro.
 // `uidVisto` es el celular que la persona vio en pantalla: si mientras tanto la solicitud pasó a otro
 // celular, no se entrega (se avisa con 'solicitud-cambio').
 export async function aprobarSolicitud(nube, almacen, lugar, uidVisto = null) {
   const pareja = miPareja(almacen);
   if (!pareja) throw new ErrorPareja('sin-pareja');
-  if (lugar !== pareja.lugar) throw new ErrorPareja('no-es-tu-lugar');
+  if (!LUGARES.includes(lugar)) throw new ErrorPareja('no-existe');
+  const propio = lugar === pareja.lugar;
   const solicitud = await nube.leer(rutaSolicitud(pareja.codigo, lugar));
   if (!solicitud || solicitud.rechazada != null || typeof solicitud.uid !== 'string') throw new ErrorPareja('sin-solicitud');
   if (uidVisto !== null && solicitud.uid !== uidVisto) throw new ErrorPareja('solicitud-cambio');
   // Se marca antes de escribir: al cambiar el lugar, la escucha de este celular ya debe saber que fue entregado.
-  entregado = pareja.codigo;
+  if (propio) entregado = pareja.codigo;
   try {
     await nube.escribir(ruta(pareja.codigo), { lugares: { [lugar]: solicitud.uid } }, { combinar: true });
   } catch (e) {
-    entregado = null;
+    if (propio) entregado = null;
     throw e;
   }
-  salir(almacen);
+  if (propio) salir(almacen);
 }
 
 // Cualquiera de los dos miembros rechaza: el celular nuevo no entra y debe esperar 24 h para volver a pedir.

@@ -138,7 +138,7 @@ test('textoDe solicitud y recordatorio', () => {
 });
 
 test('textoDe solicitud-pareja: el texto para quien no tiene ese lugar', () => {
-  assert.deepEqual(textoDe('solicitud-pareja', 'Carlos'), { titulo: 'Okupa', texto: 'Carlos pidió entrar desde otro celular. Si no fue Carlos, recházalo.', ruta: '#/' });
+  assert.deepEqual(textoDe('solicitud-pareja', 'Carlos'), { titulo: 'Okupa', texto: 'Carlos pidió entrar desde otro celular. Si fue Carlos, apruébalo; si no, recházalo.', ruta: '#/' });
 });
 
 test('miembrosDe: todos los registros vigentes sin mirar interruptores; los viejos son inválidos', () => {

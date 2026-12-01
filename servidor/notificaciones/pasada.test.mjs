@@ -249,7 +249,7 @@ test('solicitud: avisa a los dos celulares aunque tengan los avisos apagados y m
   assert.deepEqual(m.enviados.map((e) => e.token).sort(), ['t-a', 't-b']);
   const textoDe = (t) => m.enviados.find((e) => e.token === t).data;
   assert.deepEqual(textoDe('t-a'), { titulo: 'Okupa', texto: 'Alguien pide entrar como Carlos desde otro celular. Si no eres tú, recházalo.', ruta: '#/', tipo: 'solicitud' }, 'quien tiene ese lugar');
-  assert.deepEqual(textoDe('t-b'), { titulo: 'Okupa', texto: 'Carlos pidió entrar desde otro celular. Si no fue Carlos, recházalo.', ruta: '#/', tipo: 'solicitud' }, 'la pareja');
+  assert.deepEqual(textoDe('t-b'), { titulo: 'Okupa', texto: 'Carlos pidió entrar desde otro celular. Si fue Carlos, apruébalo; si no, recházalo.', ruta: '#/', tipo: 'solicitud' }, 'la pareja');
   assert.equal((await db.doc(RUTA_S).get()).data().avisada, true);
   const m2 = mandador();
   await pasada({ db, mandar: m2.mandar, ahora: AHORA });

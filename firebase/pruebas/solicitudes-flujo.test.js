@@ -103,12 +103,22 @@ describe('cambio de celular: pedir, aprobar y entrar', () => {
     assert.deepEqual(await solicitudesDe(nubeDe('u2'), { codigo: CODIGO, lugar: 'b' }), []);
   });
 
-  it('la pareja no puede aprobar la solicitud del lugar del otro (Review Focus 2)', async () => {
-    // Yuli pide el lugar de Carlos desde un segundo navegador (u4) y trata de aprobarse desde su celular.
+  it('la pareja aprueba al instante a quien borró los datos de la app, y sigue enlazada', async () => {
     const alm4 = almacenEnMemoria();
     await pedirLugar(nubeDe('u4'), alm4, { codigo: CODIGO, lugar: 'a' });
-    await assert.rejects(aprobarSolicitud(nubeDe('u2'), almacenDe('b'), 'a'), conCodigo('no-es-tu-lugar'));
+    await aprobarSolicitud(nubeDe('u2'), almacenDe('b'), 'a');
+    assert.deepEqual((await leerSinReglas(RUTA)).lugares, { a: 'u4', b: 'u2' });
+    assert.deepEqual(await completarEntrada(nubeDe('u4'), alm4), { codigo: CODIGO, lugar: 'a' });
+    assert.deepEqual(await nubeDe('u4').leer(`${RUTA}/perfiles/a`), { x: 1 });
+    await assert.rejects(nubeDe('u1').leer(`${RUTA}/perfiles/a`), conCodigo('permiso'), 'el uid viejo queda por fuera');
+    assert.ok(await nubeDe('u2').leer(RUTA), 'la pareja sigue adentro');
+  });
+
+  it('la pareja solo entrega al uid de la solicitud, y sin solicitud nadie reclama', async () => {
     await assert.rejects(nubeDe('u2').escribir(RUTA, { lugares: { a: 'u4' } }, { combinar: true }), conCodigo('permiso'));
+    const alm4 = almacenEnMemoria();
+    await pedirLugar(nubeDe('u4'), alm4, { codigo: CODIGO, lugar: 'a' });
+    await assert.rejects(nubeDe('u2').escribir(RUTA, { lugares: { a: 'u9' } }, { combinar: true }), conCodigo('permiso'));
     await assert.rejects(entrarVencida(nubeDe('u4'), alm4), conCodigo('permiso'));
     assert.deepEqual((await leerSinReglas(RUTA)).lugares, { a: 'u1', b: 'u2' });
   });

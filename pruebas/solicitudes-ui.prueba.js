@@ -52,16 +52,29 @@ prueba('franja: en el celular del mismo lugar pregunta si eres tú, con Aprobar 
   desmontar();
 });
 
-prueba('franja: en el celular de la pareja dice cuándo entra y solo deja Rechazar', async () => {
+prueba('franja: en el celular de la pareja deja Aprobar y Rechazar', async () => {
   const { mundo, codigo, alm3, ctx2 } = await escenario();
-  const pedida = await pedirLugar(mundo.nube('u3'), alm3, { codigo, lugar: 'a' });
+  await pedirLugar(mundo.nube('u3'), alm3, { codigo, lugar: 'a' });
   const div = document.createElement('div');
   const desmontar = montarAvisoSolicitud(div, ctx2);
   await hasta(() => div.querySelector('.franja-solicitud'));
-  const dia = new Date(pedida.entraMs).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
-  verdadero(div.textContent.includes(`Carlos pidió entrar desde otro celular. Entrará el ${dia} si nadie lo rechaza.`), div.textContent);
-  verdadero(!boton(div, 'Aprobar'), 'no debe poder aprobar');
-  verdadero(boton(div, 'Rechazar'), 'falta Rechazar');
+  verdadero(div.textContent.includes('Carlos pidió entrar desde otro celular (o después de borrar los datos de la app). Si fue Carlos, apruébalo y entra al instante; si no, recházalo.'), div.textContent);
+  verdadero(boton(div, 'Aprobar') && boton(div, 'Rechazar'), 'faltan botones');
+  desmontar();
+});
+
+prueba('franja: la pareja aprueba, el lugar pasa al instante y ella sigue enlazada', async () => {
+  const { mundo, codigo, alm2, alm3, ctx2 } = await escenario();
+  await pedirLugar(mundo.nube('u3'), alm3, { codigo, lugar: 'a' });
+  const div = document.createElement('div');
+  const preguntas = [];
+  const desmontar = montarAvisoSolicitud(div, ctx2, { confirmar: (t) => { preguntas.push(t); return true; } });
+  await hasta(() => boton(div, 'Aprobar'));
+  boton(div, 'Aprobar').click();
+  await hasta(() => div.textContent.includes('Listo: Carlos ya entró.'));
+  igual(preguntas, ['¿Seguro que es Carlos? Entrará al instante en su lugar.']);
+  igual((await mundo.nube('u2').leer(`parejas/${codigo}`)).lugares.a, 'u3');
+  igual(miPareja(alm2), { codigo, lugar: 'b' }, 'la pareja sigue enlazada');
   desmontar();
 });
 

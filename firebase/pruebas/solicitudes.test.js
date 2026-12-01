@@ -115,8 +115,17 @@ describe('aprobar (entregar el lugar)', () => {
     await assertFails(getDoc(doc(db('u1'), `${RUTA}/perfiles/a`)));
     await assertSucceeds(getDoc(doc(db('u3'), `${RUTA}/perfiles/a`)));
   });
-  it('la pareja no puede aprobar el lugar del otro', async () => {
-    await assertFails(updateDoc(pareja('u2'), { 'lugares.a': 'u3' }));
+  it('la pareja también aprueba el lugar del otro (si borró los datos) y sigue adentro', async () => {
+    await assertSucceeds(updateDoc(pareja('u2'), { 'lugares.a': 'u3' }));
+    await assertSucceeds(getDoc(doc(db('u2'), `${RUTA}/perfiles/a`)));
+    await assertSucceeds(getDoc(doc(db('u3'), `${RUTA}/perfiles/a`)));
+  });
+  it('la pareja no entrega a un uid distinto al de la solicitud ni deja el lugar vacío', async () => {
+    await assertFails(updateDoc(pareja('u2'), { 'lugares.a': 'u9' }));
+    await assertFails(updateDoc(pareja('u2'), { 'lugares.a': null }));
+  });
+  it('nadie de fuera aprueba', async () => {
+    await assertFails(updateDoc(pareja('u9'), { 'lugares.a': 'u3' }));
   });
   it('quien pidió no puede aprobarse', async () => {
     await assertFails(updateDoc(pareja('u3'), { 'lugares.a': 'u3' }));

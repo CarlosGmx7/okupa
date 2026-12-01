@@ -3,8 +3,6 @@
 import { el } from './ui.js';
 import { miPareja, solicitudesDe, aprobarSolicitud, rechazarSolicitud } from './pareja.js';
 
-const FECHA = { weekday: 'long', day: 'numeric', month: 'long' };
-const fecha = (ms) => new Date(ms).toLocaleDateString('es-CO', FECHA);
 const SIN_RED = 'No se pudo. Revisa la conexión e intenta otra vez.';
 
 export function montarAvisoSolicitud(contenedor, ctx, { ahora = Date.now, confirmar = (t) => globalThis.confirm(t) } = {}) {
@@ -59,15 +57,17 @@ export function montarAvisoSolicitud(contenedor, ctx, { ahora = Date.now, confir
     });
     const texto = s.mia
       ? `Alguien pide entrar como ${s.nombre || 'tú'} desde otro celular. ¿Eres tú?`
-      : `${s.nombre || 'Tu pareja'} pidió entrar desde otro celular. Entrará el ${fecha(s.entraMs)} si nadie lo rechaza.`;
-    const aprobar = s.mia ? boton('Aprobar', true, async () => {
-      if (!confirmar('Este celular quedará por fuera. ¿Aprobar?')) return;
+      : `${s.nombre || 'Tu pareja'} pidió entrar desde otro celular (o después de borrar los datos de la app). Si fue ${s.nombre || 'tu pareja'}, apruébalo y entra al instante; si no, recházalo.`;
+    const aprobar = boton('Aprobar', true, async () => {
+      if (s.mia) {
+        if (!confirmar('Este celular quedará por fuera. ¿Aprobar?')) return;
+      } else if (!confirmar(`¿Seguro que es ${s.nombre || 'tu pareja'}? Entrará al instante en su lugar.`)) return;
       await aprobarSolicitud(nube, ctx.almacen, s.lugar, s.uid);
       if (!vivo) return;
       desmontar();
       contenedor.replaceChildren(el('div', { clase: 'franja-solicitud', role: 'status' },
-        el('p', { clase: 'franja-solicitud-texto' }, 'Pasaste tu lugar a tu celular nuevo.')));
-    }) : null;
+        el('p', { clase: 'franja-solicitud-texto' }, s.mia ? 'Pasaste tu lugar a tu celular nuevo.' : `Listo: ${s.nombre || 'tu pareja'} ya entró.`)));
+    });
     return el('div', { clase: 'franja-solicitud', role: 'group', 'aria-label': 'Solicitud de un celular nuevo' },
       el('p', { clase: 'franja-solicitud-texto' }, texto),
       error,

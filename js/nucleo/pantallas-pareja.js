@@ -126,9 +126,9 @@ function pintarEspera(zona, ctx, nube, alEnlazar) {
     error.textContent = '';
     if (s.estado === 'pendiente') {
       pantalla('Esperando la aprobación', [
-        'Abre Okupa en tu celular anterior y toca «Aprobar».',
-        s.entraMs === null ? 'Si ya no lo tienes, podrás entrar en 7 días.'
-          : `Si ya no lo tienes, podrás entrar el ${fecha(s.entraMs, FECHA_LARGA)}.`,
+        'Pídele a tu pareja que abra Okupa y toque «Aprobar»: entras al instante. También sirve tu celular anterior, si lo tienes.',
+        s.entraMs === null ? 'Si ninguno de los dos puede, podrás entrar en 7 días.'
+          : `Si ninguno de los dos puede, podrás entrar el ${fecha(s.entraMs, FECHA_LARGA)}.`,
       ], cancelar());
     } else if (s.estado === 'vencida') {
       pantalla('Ya puedes entrar', ['Ya pasaron los 7 días sin que nadie rechazara la solicitud.'],
@@ -272,7 +272,7 @@ export function pintarEnlace(zona, ctx, nube, alEnlazar) {
     });
     zona.replaceChildren(
       el('h1', { clase: 'titulo-pantalla' }, '¿Quién eres?'),
-      el('p', { clase: 'subtitulo' }, 'Tu celular anterior tendrá que aprobarlo. Si ya no lo tienes, podrás entrar en 7 días si nadie lo rechaza.'),
+      el('p', { clase: 'subtitulo' }, 'Tu pareja (o tu celular anterior) tendrá que aprobarlo, y entras al instante.'),
       el('div', { clase: 'enlace-acciones' }, opciones), error,
       el('button', { clase: 'boton-texto', type: 'button', onclick: inicio }, 'Volver'));
   }
@@ -327,7 +327,7 @@ function pintarEnlazados(zona, ctx, nube) {
     solicitudes,
     el('p', { clase: 'subtitulo' }, 'Su código (para enlazar un celular nuevo):'),
     el('p', { clase: 'codigo-pareja' }, formatearCodigo(codigo)),
-    el('p', { clase: 'campo-ayuda' }, 'Para pasar a otro celular vas a necesitar este para aprobarlo. Sin él (o si borras los datos del navegador) la espera es de 7 días.'),
+    el('p', { clase: 'campo-ayuda' }, 'Para pasar a otro celular (o si borras los datos de la app), lo aprueba este celular o tu pareja desde el suyo.'),
     el('section', { clase: 'bloque-texto' }, yo, otro, editarNombre, error),
     el('div', { clase: 'enlace-acciones' },
       el('button', { clase: 'boton', type: 'button', onclick: () => { editarNombre.hidden = !editarNombre.hidden; } }, 'Cambiar mi nombre'),

@@ -33,9 +33,10 @@ service cloud.firestore {
         && soloCambia(resource.data.lugares, request.resource.data.lugares, [x])
         && request.resource.data.lugares.a != request.resource.data.lugares.b;
     }
-    // Aprobar: quien hoy tiene el lugar x se lo entrega al uid de la solicitud pendiente de ese lugar.
+    // Aprobar: quien hoy tiene el lugar x, o su pareja (si el dueño borró los datos o perdió el celular),
+    // se lo entrega al uid de la solicitud pendiente de ese lugar.
     function entrega(codigo, x) {
-      return resource.data.lugares[x] == request.auth.uid
+      return (resource.data.lugares.a == request.auth.uid || resource.data.lugares.b == request.auth.uid)
         && soloCambiaLugar(x)
         && exists(rutaSolicitud(codigo, x))
         && !('rechazada' in get(rutaSolicitud(codigo, x)).data)

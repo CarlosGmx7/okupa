@@ -144,10 +144,19 @@ prueba('solicitudes: aprobar desde el celular viejo, con el nuevo cerrado, y com
   igual(miPareja(alm2), { codigo, lugar: 'b' });
 });
 
-prueba('solicitudes: solo aprueba el celular de ese mismo lugar', async () => {
+prueba('solicitudes: la pareja también aprueba al instante y sigue enlazada', async () => {
+  const { mundo, codigo, alm2, alm3 } = await parejaCompleta();
+  await pedirLugar(mundo.nube('u3'), alm3, { codigo, lugar: 'a' });
+  await aprobarSolicitud(mundo.nube('u2'), alm2, 'a');
+  igual((await mundo.nube('u2').leer(`parejas/${codigo}`)).lugares, { a: 'u3', b: 'u2' });
+  igual(miPareja(alm2), { codigo, lugar: 'b' });
+  igual((await miSolicitud(mundo.nube('u3'), alm3)).estado, 'aprobada');
+  igual(await completarEntrada(mundo.nube('u3'), alm3), { codigo, lugar: 'a' });
+});
+
+prueba('solicitudes: quien no es de la pareja no aprueba, y sin solicitud no hay nada que aprobar', async () => {
   const { mundo, codigo, alm1, alm2, alm3 } = await parejaCompleta();
   await pedirLugar(mundo.nube('u3'), alm3, { codigo, lugar: 'a' });
-  await rechaza(aprobarSolicitud(mundo.nube('u2'), alm2, 'a'), 'no-es-tu-lugar');
   await rechaza(aprobarSolicitud(mundo.nube('u9'), almacenEnMemoria(), 'a'), 'sin-pareja');
   await rechaza(aprobarSolicitud(mundo.nube('u2'), alm2, 'b'), 'sin-solicitud');
   igual((await mundo.nube('u1').leer(`parejas/${codigo}`)).lugares, { a: 'u1', b: 'u2' });

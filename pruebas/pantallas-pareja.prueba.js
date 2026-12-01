@@ -109,14 +109,14 @@ async function llegarAQuienEres() {
 async function pedirComoCarlos() {
   const todo = await llegarAQuienEres();
   boton(todo.div, 'Soy Carlos').click();
-  await hasta(() => todo.div.textContent.includes('celular anterior y toca'));
+  await hasta(() => todo.div.textContent.includes('toque «Aprobar»: entras al instante'));
   return todo;
 }
 
 prueba('pantalla pareja: pareja llena ofrece escoger quién eres y avisa que hay que aprobar', async () => {
   const { div } = await llegarAQuienEres();
   verdadero(boton(div, 'Soy Sofi'), 'ofrece los dos nombres');
-  verdadero(div.textContent.includes('Tu celular anterior tendrá que aprobarlo. Si ya no lo tienes, podrás entrar en 7 días si nadie lo rechaza.'), div.textContent);
+  verdadero(div.textContent.includes('Tu pareja (o tu celular anterior) tendrá que aprobarlo, y entras al instante.'), div.textContent);
   verdadero(!div.textContent.includes('quedará desconectado'), 'ya no desconecta al otro');
 });
 
@@ -124,7 +124,7 @@ prueba('pantalla pareja: «Soy Carlos» deja la solicitud y muestra la espera co
   const { mundo, div, almacen, codigo, alm1, rutaSol } = await pedirComoCarlos();
   const sol = await mundo.nube('u3').leer(rutaSol);
   igual(sol.uid, 'u3');
-  verdadero(div.textContent.includes('Abre Okupa en tu celular anterior y toca «Aprobar»'), div.textContent);
+  verdadero(div.textContent.includes('Pídele a tu pareja que abra Okupa y toque «Aprobar»'), div.textContent);
   verdadero(div.textContent.includes(`podrás entrar el ${fechaLarga(sol.creada + 7 * DIA)}`), div.textContent);
   verdadero(boton(div, 'Cancelar solicitud'), 'se puede cancelar');
   verdadero(!boton(div, 'Entrar'), 'todavía no puede entrar');
@@ -138,7 +138,7 @@ prueba('pantalla pareja: cerrar y volver al otro día retoma la espera con la mi
   const sol = await mundo.nube('u3').leer(rutaSol);
   const otraVez = montar(mundo, 'u3', almacen);
   await otraVez.pintar();
-  await hasta(() => otraVez.div.textContent.includes('celular anterior y toca'));
+  await hasta(() => otraVez.div.textContent.includes('toque «Aprobar»: entras al instante'));
   verdadero(otraVez.div.textContent.includes(`podrás entrar el ${fechaLarga(sol.creada + 7 * DIA)}`), otraVez.div.textContent);
   verdadero(!otraVez.div.textContent.includes('Enlacen sus celulares'), 'no vuelve al principio');
   igual(await mundo.nube('u3').leer(rutaSol), sol, 'la solicitud no se renovó');
@@ -148,7 +148,7 @@ prueba('pantalla pareja: exigirPareja también retoma la espera', async () => {
   const { mundo, almacen } = await pedirComoCarlos();
   const seccion = montar(mundo, 'u3', almacen);
   igual(await exigirPareja(seccion.div, seccion.ctx), null);
-  await hasta(() => seccion.div.textContent.includes('celular anterior y toca'));
+  await hasta(() => seccion.div.textContent.includes('toque «Aprobar»: entras al instante'));
 });
 
 prueba('pantalla pareja: cuando el celular viejo aprueba, el nuevo entra solo', async () => {
@@ -220,7 +220,7 @@ prueba('pantalla pareja: 24 h después del rechazo ofrece «Volver a pedir» y e
   await pintar();
   await hasta(() => boton(div, 'Volver a pedir'));
   boton(div, 'Volver a pedir').click();
-  await hasta(() => div.textContent.includes('celular anterior y toca'));
+  await hasta(() => div.textContent.includes('toque «Aprobar»: entras al instante'));
   const nueva = await mundo.nube('u3').leer(rutaSol);
   igual(Object.keys(nueva).sort(), ['creada', 'uid']);
   verdadero(div.textContent.includes(`podrás entrar el ${fechaLarga(nueva.creada + 7 * DIA)}`), div.textContent);
@@ -268,7 +268,7 @@ prueba('pantalla pareja: sin red al revisar la espera ofrece reintentar', async 
   verdadero(nuevo.div.textContent.includes('No hay conexión'), nuevo.div.textContent);
   falla = false;
   boton(nuevo.div, 'Reintentar').click();
-  await hasta(() => nuevo.div.textContent.includes('celular anterior y toca'));
+  await hasta(() => nuevo.div.textContent.includes('toque «Aprobar»: entras al instante'));
 });
 
 prueba('pantalla pareja: un miembro ya enlazado ve «Nuestra pareja» como siempre, con la advertencia (Review Focus 1)', async () => {
@@ -280,7 +280,7 @@ prueba('pantalla pareja: un miembro ya enlazado ve «Nuestra pareja» como siemp
   await pintar();
   await hasta(() => div.textContent.includes('Tu pareja: Sofi'));
   verdadero(div.textContent.includes('Nuestra pareja'), div.textContent);
-  verdadero(div.textContent.includes('Para pasar a otro celular vas a necesitar este para aprobarlo. Sin él (o si borras los datos del navegador) la espera es de 7 días.'), div.textContent);
+  verdadero(div.textContent.includes('Para pasar a otro celular (o si borras los datos de la app), lo aprueba este celular o tu pareja desde el suyo.'), div.textContent);
   verdadero(!boton(div, 'Aprobar') && !boton(div, 'Rechazar'), 'sin solicitudes no hay aviso');
   igual(miPareja(alm1), { codigo, lugar: 'a' }, 'sigue enlazado');
 });
@@ -413,7 +413,7 @@ prueba('pantalla pareja: la espera no revisa cada minuto con la pantalla oculta;
   let lecturas = 0;
   nuevo.ctx.nube = async () => { const n = mundo.nube('u3'); return { ...n, leer: async (r) => { lecturas++; return n.leer(r); } }; };
   await nuevo.pintar();
-  await hasta(() => nuevo.div.textContent.includes('celular anterior y toca'));
+  await hasta(() => nuevo.div.textContent.includes('toque «Aprobar»: entras al instante'));
   ocultar(true);
   try {
     await esperar(60);
