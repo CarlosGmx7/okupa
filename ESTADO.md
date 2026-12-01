@@ -41,7 +41,7 @@ App para parejas (PWA y APK Android): Preguntas, Trivia, ¿Quién es más probab
 - `docs/guia-app-check.md`, `docs/guia-apk-nueva.md`, `docs/guia-cron-job.md`, `docs/guia-relevo.md`, `docs/superpowers/specs|plans/`.
 - `../okupa-apk/` y `C:\bubblewrap\`: APK (`android.keystore` nunca a git).
 ## Próximo paso
-Que Carlos pruebe en los dos celulares (abrir y cerrar la app una vez para tomar okupa-v26): la v25 (invitación en ~30 s y entra directo) y la v26 (Mapa → Actualizar bajo techo muestra la ubicación en segundos). Si falla la invitación: mirar corridas `workflow_dispatch` en la API pública de Actions y los Logs del Worker en Cloudflare. Luego, una v27 de pulido con los menores aparcados.
+Que Carlos pruebe en los dos celulares (abrir y cerrar la app una vez para tomar okupa-v27): Mapa → Actualizar muestra su ubicación (v27) y la invitación de juego llega en ~30 s y entra directo (v25). Si el mapa sigue sin leer la ubicación: revisar el permiso de ubicación de la app y del celular. Si falla la invitación: mirar corridas `workflow_dispatch` en la API pública de Actions y los Logs del Worker en Cloudflare. Luego, una v28 de pulido con los menores aparcados.
 ## Cómo verificar
 - App: en la carpeta de la rama, `python herramientas/servidor.py <puerto>`; abrir http://127.0.0.1:<puerto>/pruebas.html → «0 fallaron» (797). Servidor local de la v25: preview `okupa-v25` (puerto 8125, en `Reverso/.claude/launch.json`).
 - Reglas: en `firebase/`, `node emuladores.mjs exec "node --test pruebas/ ../servidor/notificaciones/pasada.test.mjs ../servidor/notificaciones/logica.test.mjs"` (230) y cerrar el java del puerto 8085.
