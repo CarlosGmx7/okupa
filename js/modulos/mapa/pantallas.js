@@ -88,18 +88,27 @@ export function crearPantallasMapa() {
         el('button', { clase: 'boton', type: 'button', onclick: () => ctx.refrescar() }, 'Actualizar')));
 
     // 1) La mía (si da permiso), 2) las dos guardadas, 3) el mapa y la ruta.
-    // El mapa se va cargando mientras el GPS afina, para que la espera no se sienta.
-    const mapaListo = crearMapa(lienzo);
-    mapaListo.catch(() => {}); // el error se atiende más abajo, al esperarlo
+    // Como al principio: primero se pide la ubicación y solo después se arma el mapa.
+    let punto = null;
     try {
-      const punto = await buscarUbicacion();
-      await guardarUbicacion(nube, pareja, punto, { aproximada: aproximada.checked });
-      estado.textContent = '';
+      punto = await buscarUbicacion();
     } catch (e) {
+      console.warn('Okupa: no se pudo leer la ubicación', e);
       estado.textContent = e?.code === 1
         ? 'No diste permiso de ubicación: se muestra la última que quedó guardada.'
         : 'No se pudo leer tu ubicación ahora: se muestra la última que quedó guardada.';
     }
+    if (punto) {
+      try {
+        await guardarUbicacion(nube, pareja, punto, { aproximada: aproximada.checked });
+        estado.textContent = '';
+      } catch (e) {
+        console.warn('Okupa: no se pudo guardar la ubicación', e);
+        estado.textContent = 'No se pudo guardar tu ubicación (revisa la conexión): se muestra la última que quedó guardada.';
+      }
+    }
+    if (!vigente()) return;
+    const mapaListo = crearMapa(lienzo);
     let ubicaciones;
     let gl;
     let mapaL;

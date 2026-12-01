@@ -4,7 +4,7 @@ import { almacenEnMemoria } from './pareja.prueba.js';
 import { crearPareja, unirse } from '../js/nucleo/pareja.js';
 import {
   redondearAproximada, distanciaKm, minutosMoto, minutosSinRuta, formatearDistancia, haceCuanto, avatarDe,
-  guardarUbicacion, leerUbicaciones, buscarUbicacion, textoPrecision, AFINAR_MS, LIMITE_UBICACION_MS,
+  guardarUbicacion, leerUbicaciones, buscarUbicacion, textoPrecision, OPCIONES_UBICACION,
 } from '../js/modulos/mapa/ubicacion.js';
 import { calcularRuta } from '../js/modulos/mapa/ruta.js';
 
@@ -76,124 +76,48 @@ prueba('mapa: cada uno guarda su ubicación y ve la del otro; aproximada se redo
   verdadero(typeof u.a.horaMs === 'number');
 });
 
-// ---- Buscar la ubicación con GPS: precisa, sin posiciones viejas y con plan B ----
+// ---- Buscar la ubicación: la lectura de siempre, una sola y rápida ----
 
 function geoFalsa() {
   const g = {
-    opciones: null, opcionesUnaVez: null, cortadas: [], ok: null, error: null, unaVez: null,
-    watchPosition(ok, error, opciones) { g.ok = ok; g.error = error; g.opciones = opciones; return 7; },
-    clearWatch(id) { g.cortadas.push(id); },
-    getCurrentPosition(ok, error, opciones) { g.unaVez = { ok, error }; g.opcionesUnaVez = opciones; },
+    opciones: null, unaVez: null, vigilada: false,
+    watchPosition() { g.vigilada = true; return 7; },
+    clearWatch() {},
+    getCurrentPosition(ok, error, opciones) { g.unaVez = { ok, error }; g.opciones = opciones; },
   };
   return g;
 }
-function relojFalso() {
-  const pendientes = [];
-  return {
-    poner: (fn, ms) => { pendientes.push({ fn, ms, vivo: true }); return pendientes.length - 1; },
-    quitar: (id) => { if (pendientes[id]) pendientes[id].vivo = false; },
-    saltar: (ms) => pendientes.filter((p) => p.vivo && p.ms === ms).forEach((p) => { p.vivo = false; p.fn(); }),
-  };
-}
 const posicion = (lat, lng, accuracy) => ({ coords: { latitude: lat, longitude: lng, accuracy } });
-
-const ok = async (promesa) => promesa;
 async function codigoDeError(promesa) {
   try { await promesa; return 'no falló'; } catch (e) { return e.code; }
 }
 
-prueba('mapa: primero pide la lectura rápida de siempre; si ya es precisa, no prende el GPS', async () => {
+prueba('mapa: pide la ubicación como al principio: una lectura rápida, sin GPS forzado', async () => {
   const geo = geoFalsa();
-  const promesa = buscarUbicacion(geo, relojFalso());
-  igual(geo.opcionesUnaVez, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
-  geo.unaVez.ok(posicion(4.7112, -74.0722, 20.4));
-  igual(await ok(promesa), { lat: 4.7112, lng: -74.0722, precision: 20 });
-  igual(geo.opciones, null, 'no debe prender el GPS');
+  const promesa = buscarUbicacion(geo);
+  igual(geo.opciones, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
+  igual(OPCIONES_UBICACION, geo.opciones);
+  geo.unaVez.ok(posicion(4.7112, -74.0722, 800.4));
+  igual(await promesa, { lat: 4.7112, lng: -74.0722, precision: 800 });
+  igual(geo.vigilada, false, 'no debe quedarse escuchando el GPS');
 });
 
-prueba('mapa: con una lectura rápida imprecisa, afina con el GPS y se queda con la mejor', async () => {
+prueba('mapa: si el celular no da la precisión, igual sirve la ubicación', async () => {
   const geo = geoFalsa();
-  const reloj = relojFalso();
-  const promesa = buscarUbicacion(geo, reloj);
-  geo.unaVez.ok(posicion(4.70, -74.08, 800));
-  igual([geo.opciones.enableHighAccuracy, geo.opciones.maximumAge], [true, 0]);
-  geo.ok(posicion(4.7112, -74.0722, 45));
-  geo.ok(posicion(4.72, -74.06, 300));
-  reloj.saltar(AFINAR_MS);
-  igual(await promesa, { lat: 4.7112, lng: -74.0722, precision: 45 });
-  igual(geo.cortadas, [7], 'debe dejar de escuchar el GPS');
+  const promesa = buscarUbicacion(geo);
+  geo.unaVez.ok(posicion(4.7112, -74.0722, null));
+  igual(await promesa, { lat: 4.7112, lng: -74.0722 });
 });
 
-prueba('mapa: si el GPS da una lectura precisa al afinar, termina enseguida', async () => {
-  const geo = geoFalsa();
-  const promesa = buscarUbicacion(geo, relojFalso());
-  geo.unaVez.ok(posicion(4.70, -74.08, 500));
-  geo.ok(posicion(4.7112, -74.0722, 12));
-  igual(await promesa, { lat: 4.7112, lng: -74.0722, precision: 12 });
-  igual(geo.cortadas, [7]);
-});
-
-prueba('mapa: si el GPS falla al afinar, se queda con la lectura rápida', async () => {
-  const geo = geoFalsa();
-  const promesa = buscarUbicacion(geo, relojFalso());
-  geo.unaVez.ok(posicion(4.70, -74.08, 500));
-  geo.error({ code: 3 });
-  igual(await promesa, { lat: 4.70, lng: -74.08, precision: 500 });
-});
-
-prueba('mapa: sin permiso de ubicación falla de una vez, sin prender el GPS', async () => {
-  const geo = geoFalsa();
-  const promesa = buscarUbicacion(geo, relojFalso());
-  geo.unaVez.error({ code: 1 });
-  igual(await codigoDeError(promesa), 1);
-  igual(geo.opciones, null);
-});
-
-prueba('mapa: si la lectura rápida no responde, busca con el GPS y usa la mejor', async () => {
-  const geo = geoFalsa();
-  const reloj = relojFalso();
-  const promesa = buscarUbicacion(geo, reloj);
-  geo.unaVez.error({ code: 3 });
-  igual(geo.opciones.enableHighAccuracy, true);
-  geo.ok(posicion(4.7112, -74.0722, 150));
-  reloj.saltar(AFINAR_MS);
-  igual(await promesa, { lat: 4.7112, lng: -74.0722, precision: 150 });
-});
-
-prueba('mapa: sin lectura rápida ni GPS, falla con el error del GPS', async () => {
-  const geo = geoFalsa();
-  const promesa = buscarUbicacion(geo, relojFalso());
-  geo.unaVez.error({ code: 2 });
-  geo.error({ code: 2 });
-  igual(await codigoDeError(promesa), 2);
-});
-
-prueba('mapa: nunca se queda buscando: al límite total usa lo que tenga o falla', async () => {
-  // El celular nunca contesta nada.
+prueba('mapa: los errores del celular pasan tal cual (sin permiso, sin respuesta)', async () => {
+  const sinPermiso = geoFalsa();
+  const p1 = buscarUbicacion(sinPermiso);
+  sinPermiso.unaVez.error({ code: 1 });
+  igual(await codigoDeError(p1), 1);
   const mudo = geoFalsa();
-  const reloj = relojFalso();
-  const promesa = buscarUbicacion(mudo, reloj);
-  reloj.saltar(LIMITE_UBICACION_MS);
-  igual(await codigoDeError(promesa), 3);
-  // Sin lectura rápida, el GPS dio una lectura tarde pero antes del límite.
-  const geo = geoFalsa();
-  const reloj2 = relojFalso();
-  const promesa2 = buscarUbicacion(geo, reloj2);
-  geo.unaVez.error({ code: 3 });
-  reloj2.saltar(AFINAR_MS);
-  geo.ok(posicion(4.7112, -74.0722, 400));
-  reloj2.saltar(LIMITE_UBICACION_MS);
-  igual(await promesa2, { lat: 4.7112, lng: -74.0722, precision: 400 });
-});
-
-prueba('mapa: una respuesta que llega después de terminar no cambia nada', async () => {
-  const geo = geoFalsa();
-  const reloj = relojFalso();
-  const promesa = buscarUbicacion(geo, reloj);
-  reloj.saltar(LIMITE_UBICACION_MS);
-  igual(await codigoDeError(promesa), 3);
-  geo.unaVez.ok(posicion(4.7, -74.0, 10)); // tarde: no debe lanzar ni prender el GPS
-  igual(geo.opciones, null);
+  const p2 = buscarUbicacion(mudo);
+  mudo.unaVez.error({ code: 3 });
+  igual(await codigoDeError(p2), 3);
 });
 
 prueba('mapa: sin geolocalización en el navegador, falla', async () => {
