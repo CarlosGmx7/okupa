@@ -62,9 +62,11 @@ prueba('apk: leerUltimaApk da null si falla la red, el JSON está roto o los dat
   igual(await leerUltimaApk(async () => new Response(JSON.stringify({ versionCode: 2, version: '1', url: 'javascript:alert(1)' }))), null);
 });
 
-prueba('apk: data/apk.json real tiene la versión 1 y la dirección de Releases', async () => {
+prueba('apk: data/apk.json real tiene la versión 2 y la descarga existe en el sitio', async () => {
   const r = await leerUltimaApk((u, o) => fetch(u, o));
-  igual(r, { versionCode: 1, version: '1.0.0', url: URL_APK });
+  igual(r, { versionCode: 2, version: '1.0.1', url: 'https://carlosgmx7.github.io/okupa/descargas/okupa-1.0.1.apk' });
+  const local = await fetch('descargas/okupa-1.0.1.apk', { method: 'HEAD' });
+  verdadero(local.ok, 'falta descargas/okupa-1.0.1.apk en el repositorio');
 });
 
 prueba('apk: debeAvisar solo en la app, con una versión mayor y no descartada', () => {
