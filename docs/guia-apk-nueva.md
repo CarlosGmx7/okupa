@@ -6,8 +6,8 @@ La APK no se actualiza sola. Okupa avisa dentro de la app («Hay una versión nu
 
 1. En `okupa-apk/twa-manifest.json` sube `appVersionCode` (por ejemplo de 1 a 2) y `appVersionName` (por ejemplo de `1.0.0` a `1.0.1`). Sube también el campo antiguo `appVersion` al mismo valor que `appVersionName` (Bubblewrap todavía lo lee).
 2. En el mismo archivo pon `startUrl` con el mismo número: `/okupa/?apk=<appVersionCode>` (por ejemplo `/okupa/?apk=2`). Así la app sabe qué versión es.
-3. Abre PowerShell en la carpeta `okupa-apk` y construye la APK con `.\construir.ps1`, usando la misma llave (`android.keystore`, alias `okupa`). Si cambias de llave, el celular no deja actualizar encima.
-   Cuando termine, revisa que `okupa-apk/app/build.gradle` tenga el `versionCode` nuevo y el `launchUrl` con `?apk=<número>`. Si siguen con los valores viejos, Bubblewrap no regeneró el proyecto: corre `bubblewrap update` en esa carpeta y vuelve a construir con `.\construir.ps1`.
+3. Abre PowerShell **normal** (no PowerShell ISE: ahí las preguntas de Bubblewrap se quedan colgadas) en la carpeta `okupa-apk` —en el Explorador, escribe `powershell` en la barra de dirección— y construye la APK con `.\construir.ps1`, usando la misma llave (`android.keystore`, alias `okupa`). Si cambias de llave, el celular no deja actualizar encima.
+   Cuando termine, revisa que `okupa-apk/app/build.gradle` tenga el `versionCode` nuevo y el `launchUrl` con `?apk=<número>`. Si siguen con los valores viejos, Bubblewrap no regeneró el proyecto: corre `$env:JAVA_HOME = 'C:\bubblewrap\jdk'` y luego `& C:\bubblewrap\cli\node_modules\.bin\bubblewrap.cmd update --skipVersionUpgrade` en esa carpeta y vuelve a construir con `.\construir.ps1`.
 4. Sube el `.apk` a GitHub Releases del repositorio `CarlosGmx7/okupa` y publica el release como el más reciente (la dirección `releases/latest` debe llevar a él).
 5. Por último, en `data/apk.json` sube `versionCode` y `version` a los mismos valores del paso 1 y publica la app. Hazlo al final: en cuanto este archivo se publica, los celulares con la APK vieja ven el aviso.
 
