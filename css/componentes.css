@@ -1568,3 +1568,9 @@ ul.chips { padding: 0; margin: 0; list-style: none; }
 .evento-vista-dijo { animation: evento-botones .7s var(--resorte) var(--tras, 0s) both; }
 .evento-vista-portada-opciones { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 @media (prefers-reduced-motion: reduce) { .evento-vista-dijo { animation: none !important; } }
+/* Con una escena abierta, lo de atrás queda tapado: se pausa (y retoma donde iba) para que el video vaya fluido. */
+body.evento-escena-abierta .evento-vista-flota,
+body.evento-escena-abierta .evento-vista-polaroid,
+body.evento-escena-abierta .evento-vista-paso,
+body.evento-escena-abierta .evento-vista-foto img,
+body.evento-escena-abierta .evento-vista-cabecera-gato { animation-play-state: paused; }

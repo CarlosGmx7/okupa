@@ -174,3 +174,16 @@ prueba('evento: editarMomento cambia textos, agrega y quita archivos sin tocar e
   igual(await bytesDe(await leerMedio(a, parejaA, e.medios[1])), [3]);
   igual(await a.leer(`parejas/${parejaA.codigo}/evento_partes/${quitado.id}_0`), null);
 });
+
+prueba('evento: un archivo de varias partes se lee con los mismos bytes', async () => {
+  const { a, parejaA } = await dosCelulares();
+  await asegurarAutor(a, parejaA);
+  const bytes = new Uint8Array(1200000);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 31 + 7) % 256;
+  await subirMomento(a, parejaA, { fecha: '2025-09-12', archivos: [Object.assign(new Blob([bytes], { type: 'video/mp4' }), { name: 'v.mp4' })] }, { orden: 0 });
+  const [m] = await listarMomentos(a, parejaA);
+  verdadero(m.medios[0].partes >= 3, `partes: ${m.medios[0].partes}`);
+  const leidos = new Uint8Array(await (await leerMedio(a, parejaA, m.medios[0])).arrayBuffer());
+  igual(leidos.length, bytes.length);
+  verdadero(leidos.every((b, i) => b === bytes[i]), 'bytes distintos');
+});

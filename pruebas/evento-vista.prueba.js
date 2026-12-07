@@ -263,3 +263,27 @@ prueba('evento vista: la carta escribe una palabra cada 0,14 s', async () => {
   igual(Math.round((d[1] - d[0]) * 100), 14);
   limpiar(div);
 });
+
+prueba('evento vista: mientras suena un video no se descarga el siguiente momento; al pausarlo sí', async () => {
+  const { b } = await escenario({ momentos: 2 });
+  const { listarMomentos: listar } = await import('../js/modulos/evento/datos.js');
+  const siguiente = (await listar(b.nube, b.pareja))[1].medios[0].id;
+  const lecturas = [];
+  const espia = new Proxy(b.nube, { get: (t, k) => (k === 'leer' ? (ruta, ...r) => { lecturas.push(ruta); return t.leer(ruta, ...r); } : t[k]) });
+  const div = await abrir({ ...b, nube: espia });
+  await empezar(div);
+  momentos(div)[0].click();
+  await hasta(() => document.querySelector('.evento-vista-escena img'));
+  const escena = document.querySelector('.evento-vista-escena');
+  verdadero(document.body.classList.contains('evento-escena-abierta'), 'el fondo debía pausarse');
+  // Los eventos de reproducción no burbujean: la escena los escucha en captura.
+  escena.querySelector('.evento-vista-marco img').dispatchEvent(new Event('play'));
+  await new Promise((r) => setTimeout(r, 1600));
+  igual(lecturas.filter((r) => r.includes(siguiente)).length, 0);
+  escena.querySelector('.evento-vista-marco img').dispatchEvent(new Event('pause'));
+  await hasta(() => lecturas.some((r) => r.includes(siguiente)));
+  boton(escena, 'Cerrar').click();
+  await hasta(() => !document.querySelector('.evento-vista-escena'));
+  igual(document.body.classList.contains('evento-escena-abierta'), false);
+  limpiar(div);
+});

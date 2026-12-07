@@ -166,10 +166,23 @@ export async function borrarMomento(nube, pareja, momento) {
   await nube.borrar(`${rutaMomentos(pareja)}/${momento.id}`);
 }
 
+// Convierte un trozo de base64 en bytes con el propio navegador (mucho más liviano que hacerlo a mano en JS,
+// así no se traba un video que esté sonando). Cada trozo es base64 válido por sí solo (700000 es múltiplo de 4).
+async function trozoABlob(texto) {
+  if (!texto) return new Blob([]);
+  try {
+    return await (await fetch(`data:application/octet-stream;base64,${texto}`)).blob();
+  } catch {
+    return deBase64(texto, 'application/octet-stream');
+  }
+}
+
 export async function leerMedio(nube, pareja, medio) {
-  const partes = [];
-  for (let n = 0; n < medio.partes; n++) partes.push((await nube.leer(`${rutaPartes(pareja)}/${medio.id}_${n}`))?.datos ?? '');
-  return deBase64(unirBase64(partes), medio.mime);
+  const trozos = [];
+  for (let n = 0; n < medio.partes; n++) {
+    trozos.push(await trozoABlob((await nube.leer(`${rutaPartes(pareja)}/${medio.id}_${n}`))?.datos ?? ''));
+  }
+  return new Blob(trozos, { type: medio.mime });
 }
 
 // El final del evento: la carta, la frase si dice que no y la canción de fondo.

@@ -283,9 +283,7 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
           let nodo;
           if (medio.tipo === 'foto') nodo = el('img', { src: u, alt: '' });
           else {
-            nodo = el(medio.tipo === 'video' ? 'video' : 'audio', { src: u, controls: true, playsinline: true });
-            nodo.addEventListener('play', pausarMusica);
-            nodo.addEventListener('pause', seguirMusica);
+            nodo = el(medio.tipo === 'video' ? 'video' : 'audio', { src: u, controls: true, playsinline: true, preload: 'auto' });
           }
           if (direccion) nodo.classList.add(direccion > 0 ? 'entra-der' : 'entra-izq');
           marco.replaceChildren(nodo);
@@ -302,6 +300,18 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
         marco.querySelectorAll('video, audio').forEach((v) => v.pause());
         mostrar();
       };
+      // Mientras suena un video o audio: la música se pausa y no se descarga nada más (para que no se trabe).
+      let reproduciendo = false;
+      let precargado = false;
+      const intentarPrecarga = () => {
+        if (precargado || reproduciendo) return;
+        precargado = true;
+        precargar(momentos[i + 1]);
+      };
+      marco.addEventListener('play', () => { reproduciendo = true; pausarMusica(); }, true);
+      const alParar = () => { reproduciendo = false; seguirMusica(); intentarPrecarga(); };
+      marco.addEventListener('pause', alParar, true);
+      marco.addEventListener('ended', alParar, true);
       let x0 = null;
       marco.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
       marco.addEventListener('touchend', (e) => {
@@ -341,6 +351,8 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
       const terminar = () => {
         if (!escena.isConnected) return;
         escena.remove();
+        document.body.classList.remove('evento-escena-abierta');
+        intentarPrecarga();
         seguirMusica();
         if (i === abiertos) {
           recienAbierto = i;
@@ -365,11 +377,16 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
         m.nota ? el('p', { clase: 'evento-vista-nota' }, m.nota) : '');
       document.body.append(escena);
       if (lento()) escena.classList.add('con-vuelo');
-      vuelo(false);
+      // El fondo queda tapado: se pausa y retoma donde iba al cerrar.
+      document.body.classList.add('evento-escena-abierta');
+      // Al terminar de entrar se suelta la animación, para que el video no quede dentro de una capa animada.
+      const entrada = vuelo(false);
+      entrada?.finished.then(() => entrada.cancel(), () => {});
       try { history.pushState({ eventoEscena: true }, ''); } catch { /* sin historial */ }
       window.addEventListener('popstate', alAtras);
       mostrar();
-      precargar(momentos[i + 1]);
+      // El siguiente momento se descarga cuando ya terminó la entrada (y no mientras suena un video).
+      setTimeout(intentarPrecarga, 1200);
     }
 
     // Portada.
@@ -408,6 +425,7 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
     window.addEventListener('hashchange', () => {
       salio = true;
       audio?.pause();
+      document.body.classList.remove('evento-escena-abierta');
       document.querySelectorAll('.evento-vista-escena, .evento-vista-fiesta').forEach((n) => n.remove());
       for (const p of urls.values()) p.then((u) => URL.revokeObjectURL(u)).catch(() => {});
     }, { once: true });
