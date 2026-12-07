@@ -1,0 +1,151 @@
+import { prueba, igual, verdadero } from './corredor.js';
+import { crearMundoFalso } from './nube-falsa.js';
+import { almacenEnMemoria } from './pareja.prueba.js';
+import { crearPareja, unirse } from '../js/nucleo/pareja.js';
+import { APERTURA_EVENTO_MS } from '../js/nucleo/evento.js';
+import { crearVistaEvento } from '../js/modulos/evento/vista.js';
+import { asegurarAutor, subirMomento, guardarFinal, leerRespuesta, responderSi } from '../js/modulos/evento/datos.js';
+import { hasta, boton } from './diario-pantallas.prueba.js';
+
+const textoDe = (div) => div.textContent.replace(/\s+/g, ' ');
+const DESPUES = APERTURA_EVENTO_MS + 60000;
+const ANTES = APERTURA_EVENTO_MS - 3600000;
+const png = () => new File([new Uint8Array([1, 2, 3])], 'f.png', { type: 'image/png' });
+
+async function escenario({ final = { carta: 'Texto de la carta', textoNo: 'Frase del no' }, momentos = 3, sinArchivos = false } = {}) {
+  const mundo = crearMundoFalso();
+  const almA = almacenEnMemoria();
+  const almB = almacenEnMemoria();
+  const { codigo } = await crearPareja(mundo.nube('u1'), almA, { nombre: 'Carlos' });
+  await unirse(mundo.nube('u2'), almB, { codigo, nombre: 'Yuli' });
+  const a = { nube: mundo.nube('u1'), pareja: { codigo, lugar: 'a' }, almacen: almA };
+  const b = { nube: mundo.nube('u2'), pareja: { codigo, lugar: 'b' }, almacen: almB };
+  await asegurarAutor(a.nube, a.pareja);
+  const fechas = ['2025-07-20', '2025-08-09', '2025-08-21'];
+  for (let i = 0; i < momentos; i++) {
+    const archivos = sinArchivos && i === 1 ? [] : [png()];
+    await subirMomento(a.nube, a.pareja, { fecha: fechas[i], titulo: `t${i}`, nota: `n${i}`, archivos }, { orden: i });
+  }
+  if (final) await guardarFinal(a.nube, a.pareja, final);
+  return { a, b };
+}
+
+async function abrir(cel, { ahora = DESPUES, reproducir = () => Promise.resolve() } = {}) {
+  const div = document.createElement('div');
+  document.body.append(div);
+  const vista = crearVistaEvento({ ahora: () => ahora, reproducir });
+  await vista(div, {}, { almacen: cel.almacen, nube: async () => cel.nube, ir() {}, refrescar() {} });
+  return div;
+}
+const momentos = (div) => [...div.querySelectorAll('.evento-vista-momento')];
+async function empezar(div) {
+  await hasta(() => boton(div, 'Toca para empezar'));
+  boton(div, 'Toca para empezar').click();
+  await hasta(() => momentos(div).length > 0);
+}
+async function recorrer(div) {
+  for (let i = 0; i < momentos(div).length; i++) {
+    momentos(div)[i].click();
+    await hasta(() => document.querySelector('.evento-vista-escena'));
+    boton(document.querySelector('.evento-vista-escena'), 'Cerrar').click();
+    await hasta(() => !document.querySelector('.evento-vista-escena'));
+  }
+}
+const limpiar = (div) => { div.remove(); document.querySelectorAll('.evento-vista-escena, .evento-vista-fiesta').forEach((n) => n.remove()); };
+
+prueba('evento vista: antes de la hora, la pareja ve cuándo se abre y nada más', async () => {
+  const { b } = await escenario();
+  const div = await abrir(b, { ahora: ANTES });
+  await hasta(() => textoDe(div).includes('Disponible el 8 de diciembre'));
+  igual(momentos(div).length, 0);
+  limpiar(div);
+});
+
+prueba('evento vista: solo el siguiente momento se puede abrir; al cerrar su escena se desbloquea el otro', async () => {
+  const { b } = await escenario();
+  const div = await abrir(b);
+  await empezar(div);
+  igual(momentos(div).map((m) => m.dataset.estado), ['siguiente', 'bloqueado', 'bloqueado']);
+  verdadero(textoDe(div).includes('Mes 1'));
+  momentos(div)[1].click();
+  igual(document.querySelector('.evento-vista-escena'), null);
+  momentos(div)[0].click();
+  await hasta(() => document.querySelector('.evento-vista-escena'));
+  const escena = document.querySelector('.evento-vista-escena');
+  await hasta(() => escena.querySelector('img'));
+  verdadero(textoDe(escena).includes('t0') && textoDe(escena).includes('n0'));
+  boton(escena, 'Cerrar').click();
+  await hasta(() => momentos(div)[1].dataset.estado === 'siguiente');
+  igual(momentos(div)[0].dataset.estado, 'abierto');
+  limpiar(div);
+});
+
+prueba('evento vista: la música empieza con el toque de la portada', async () => {
+  const { b } = await escenario({ final: { carta: 'c', textoNo: 'n', cancion: new File([new Uint8Array([7])], 'c.mp3', { type: 'audio/mpeg' }) } });
+  const sonadas = [];
+  const div = await abrir(b, { reproducir: (audio) => { sonadas.push(audio); return Promise.resolve(); } });
+  await hasta(() => boton(div, 'Toca para empezar'));
+  igual(sonadas.length, 0);
+  await empezar(div);
+  await hasta(() => sonadas.length === 1);
+  verdadero(sonadas[0].loop);
+  limpiar(div);
+});
+
+prueba('evento vista: tras el último momento, el sobre abre la carta; «No» dice la frase y «Sí» guarda la respuesta', async () => {
+  const { b } = await escenario();
+  const div = await abrir(b);
+  await empezar(div);
+  igual(div.querySelector('.evento-vista-sobre'), null);
+  await recorrer(div);
+  await hasta(() => div.querySelector('.evento-vista-sobre'));
+  div.querySelector('.evento-vista-sobre').click();
+  await hasta(() => div.querySelector('.evento-vista-carta'));
+  verdadero(textoDe(div).includes('Texto de la carta'));
+  boton(div, 'No').click();
+  await hasta(() => textoDe(div).includes('Frase del no'));
+  boton(div, 'Sí').click();
+  await hasta(() => document.querySelector('.evento-vista-fiesta'));
+  let r = null;
+  for (let t = 0; t < 2000 && !r; t += 20) { r = await leerRespuesta(b.nube, b.pareja); if (!r) await new Promise((res) => setTimeout(res, 20)); }
+  igual([r.si, r.de], [true, 'b']);
+  limpiar(div);
+});
+
+prueba('evento vista: en el ensayo del autor, «Sí» celebra pero no guarda respuesta', async () => {
+  const { a } = await escenario({ momentos: 1 });
+  const div = await abrir(a, { ahora: ANTES });
+  await empezar(div);
+  await recorrer(div);
+  await hasta(() => div.querySelector('.evento-vista-sobre'));
+  div.querySelector('.evento-vista-sobre').click();
+  await hasta(() => boton(div, 'Sí'));
+  boton(div, 'Sí').click();
+  await hasta(() => document.querySelector('.evento-vista-fiesta'));
+  await new Promise((res) => setTimeout(res, 50));
+  igual(await leerRespuesta(a.nube, a.pareja), null);
+  limpiar(div);
+});
+
+prueba('evento vista: con respuesta guardada todo está abierto y dice que dijo que sí', async () => {
+  const { b } = await escenario();
+  await responderSi(b.nube, b.pareja);
+  const div = await abrir(b);
+  await empezar(div);
+  igual(momentos(div).map((m) => m.dataset.estado), ['abierto', 'abierto', 'abierto']);
+  await hasta(() => textoDe(div).includes('Dijo que sí el'));
+  igual(boton(div, 'No'), undefined);
+  limpiar(div);
+});
+
+prueba('evento vista: un momento sin archivos y un final sin carta no rompen el recorrido', async () => {
+  const { b } = await escenario({ final: null, sinArchivos: true });
+  const div = await abrir(b);
+  await empezar(div);
+  await recorrer(div);
+  await hasta(() => div.querySelector('.evento-vista-sobre'));
+  div.querySelector('.evento-vista-sobre').click();
+  await hasta(() => div.querySelector('.evento-vista-carta'));
+  verdadero(boton(div, 'Sí') && boton(div, 'No'));
+  limpiar(div);
+});
