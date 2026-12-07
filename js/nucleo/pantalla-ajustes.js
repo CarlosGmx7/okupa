@@ -8,6 +8,7 @@ import { leerPreferencias } from './notificaciones.js';
 import { descargarCopia, abrirHojaRecuperar, validadoresDe } from './respaldo.js';
 import { VERSION, FECHA_VERSION } from './version.js';
 import { grupoUbicacion } from './ajustes-ubicacion.js';
+import { enlacePrepararEvento } from './evento.js';
 
 // «Versión 28 · 1 de diciembre de 2026», al final de Ajustes.
 export function textoVersion(version = VERSION, fecha = FECHA_VERSION) {
@@ -216,7 +217,8 @@ export function pantallaAjustes(contenedor, _params, ctx) {
     ctx.apk?.enApk ? el('p', { clase: 'ajustes-pie' }, `App instalada: versión ${ctx.apk.versionCode}`) : '', // append nativo: null se pintaría «null»
     el('p', { clase: 'ajustes-pie' },
       el('a', { href: '#/acerca' }, 'Acerca de Okupa ›'), ' · ',
-      el('a', { href: '#/privacidad' }, 'Privacidad ›')),
+      el('a', { href: '#/privacidad' }, 'Privacidad ›'),
+      enlacePrepararEvento({ almacen, nube: ctx.nube })),
     el('p', { clase: 'ajustes-pie ajustes-version' }, textoVersion()),
   );
 }

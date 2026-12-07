@@ -1,6 +1,7 @@
 // Tarjeta «Evento especial» del inicio. Por ahora solo anuncia cuándo se abre, con cuenta regresiva.
 // La hora es la de Colombia (UTC−5, sin horario de verano), aunque el reloj del celular esté en otra zona.
 import { el } from './ui.js';
+import { miPareja } from './pareja.js';
 
 export const APERTURA_EVENTO_MS = Date.UTC(2026, 11, 8, 23, 0, 0); // 8 de diciembre de 2026, 6:00 p. m. en Colombia
 const DIA_APERTURA = '2026-12-08';
@@ -51,4 +52,17 @@ export function tarjetaEvento({ ahora = Date.now, cada = 30000 } = {}) {
     if (tarjeta.isConnected) { visto = true; pintar(); } else if (visto) clearInterval(reloj);
   }, cada);
   return tarjeta;
+}
+
+// Enlace discreto al pie de Ajustes para preparar el evento. Solo con pareja y hasta el día del evento;
+// si en la nube ya hay autor y no es este celular, el enlace se quita.
+export function enlacePrepararEvento({ almacen, nube, ahora = Date.now } = {}) {
+  const pareja = almacen && miPareja(almacen);
+  if (!pareja || !nube || eventoVencido(ahora())) return '';
+  const span = el('span', { clase: 'ajustes-evento' }, ' · ', el('a', { href: '#/evento/preparar' }, 'Evento ›'));
+  Promise.resolve().then(() => nube())
+    .then((n) => n.leer(`parejas/${pareja.codigo}/evento/meta`))
+    .then((meta) => { if (meta?.autor && meta.autor !== pareja.lugar) span.remove(); })
+    .catch(() => {});
+  return span;
 }

@@ -1,5 +1,5 @@
 import { prueba, igual, verdadero } from './corredor.js';
-import { estadoEvento, tarjetaEvento, eventoVencido, APERTURA_EVENTO_MS } from '../js/nucleo/evento.js';
+import { estadoEvento, tarjetaEvento, eventoVencido, enlacePrepararEvento, APERTURA_EVENTO_MS } from '../js/nucleo/evento.js';
 
 const bogota = (texto) => Date.parse(`${texto}-05:00`);
 
@@ -42,4 +42,28 @@ prueba('evento: si la tarjeta sigue abierta a medianoche del 9, se quita sola', 
   ahora = bogota('2026-12-09T00:00:01');
   await new Promise((r) => setTimeout(r, 60));
   igual(t.isConnected, false);
+});
+
+const almacenCon = (pareja) => ({ leer: (k, d) => (k === 'okupa:pareja:actual' ? pareja : d), escribir() {}, borrar() {}, claves: () => [] });
+const nubeCon = (meta) => ({ leer: async (ruta) => (ruta.endsWith('/evento/meta') ? meta : null) });
+
+prueba('evento: el enlace discreto de Ajustes sale con pareja y antes del 9 de diciembre', async () => {
+  const p = { codigo: 'ABCDEF', lugar: 'a' };
+  const ahora = () => bogota('2026-12-07T20:00:00');
+  const span = enlacePrepararEvento({ almacen: almacenCon(p), nube: async () => nubeCon(null), ahora });
+  igual(span.querySelector('a').getAttribute('href'), '#/evento/preparar');
+  igual(enlacePrepararEvento({ almacen: almacenCon(null), nube: async () => nubeCon(null), ahora }), '');
+  igual(enlacePrepararEvento({ almacen: almacenCon(p), nube: async () => nubeCon(null), ahora: () => bogota('2026-12-09T08:00:00') }), '');
+});
+
+prueba('evento: si el autor es la otra persona, el enlace de Ajustes se quita', async () => {
+  const span = enlacePrepararEvento({ almacen: almacenCon({ codigo: 'ABCDEF', lugar: 'b' }), nube: async () => nubeCon({ autor: 'a' }), ahora: () => bogota('2026-12-07T20:00:00') });
+  document.body.append(span);
+  await new Promise((r) => setTimeout(r, 20));
+  igual(span.isConnected, false);
+  const mio = enlacePrepararEvento({ almacen: almacenCon({ codigo: 'ABCDEF', lugar: 'a' }), nube: async () => nubeCon({ autor: 'a' }), ahora: () => bogota('2026-12-07T20:00:00') });
+  document.body.append(mio);
+  await new Promise((r) => setTimeout(r, 20));
+  igual(mio.isConnected, true);
+  mio.remove();
 });
