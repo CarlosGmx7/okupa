@@ -11,6 +11,8 @@ const base = (pareja) => `parejas/${pareja.codigo}`;
 const rutaMeta = (pareja) => `${base(pareja)}/evento/meta`;
 const rutaMomentos = (pareja) => `${base(pareja)}/evento_momentos`;
 const rutaPartes = (pareja) => `${base(pareja)}/evento_partes`;
+const rutaFinal = (pareja) => `${base(pareja)}/evento_final/final`;
+const rutaRespuesta = (pareja) => `${base(pareja)}/evento_respuesta/respuesta`;
 const nuevoId = () => (globalThis.crypto?.randomUUID?.() || `${Date.now()}${Math.random()}`).replace(/[^a-z0-9]/gi, '');
 
 export function partirBase64(texto, tam = TAM_PARTE) {
@@ -78,6 +80,14 @@ function aTiempo(promesa, ms) {
   return Promise.race([promesa, corte]).finally(() => clearTimeout(reloj));
 }
 
+// Sube un archivo en partes y devuelve su descripción ({ id, tipo, mime, partes }).
+async function subirArchivo(escribir, pareja, blob, tipo, mimeOriginal) {
+  const id = nuevoId();
+  const partes = partirBase64(await aBase64(blob));
+  for (let n = 0; n < partes.length; n++) await escribir(`${rutaPartes(pareja)}/${id}_${n}`, { datos: partes[n] });
+  return { id, tipo, mime: blob.type || mimeOriginal, partes: partes.length };
+}
+
 // Sube los archivos de un momento (partes primero) y al final el momento. Los que pasan del tope no se suben.
 // `hechos` (un arreglo por momento) recuerda qué archivos ya quedaron: al reintentar no se vuelven a subir.
 // Si algo falla, el error lleva `archivo` con el nombre del que no se pudo subir.
@@ -98,10 +108,7 @@ export async function subirMomento(nube, pareja, { fecha, titulo = '', nota = ''
         if (blob.size > TOPE_ARCHIVO) {
           hechos[i] = { rechazado: nombre };
         } else {
-          const id = nuevoId();
-          const partes = partirBase64(await aBase64(blob));
-          for (let n = 0; n < partes.length; n++) await escribir(`${rutaPartes(pareja)}/${id}_${n}`, { datos: partes[n] });
-          hechos[i] = { medio: { id, tipo, mime: blob.type || archivo.type, partes: partes.length } };
+          hechos[i] = { medio: await subirArchivo(escribir, pareja, blob, tipo, archivo.type) };
         }
       }
     } catch (e) {
@@ -137,4 +144,41 @@ export async function leerMedio(nube, pareja, medio) {
   const partes = [];
   for (let n = 0; n < medio.partes; n++) partes.push((await nube.leer(`${rutaPartes(pareja)}/${medio.id}_${n}`))?.datos ?? '');
   return deBase64(unirBase64(partes), medio.mime);
+}
+
+// El final del evento: la carta, la frase si dice que no y la canción de fondo.
+// Sin `cancion` (undefined) se conserva la que ya estaba; con null se quita.
+export async function guardarFinal(nube, pareja, { carta = '', textoNo = '', cancion } = {}, { limiteMs = LIMITE_ESCRITURA_MS } = {}) {
+  const escribir = (ruta, datos) => aTiempo(nube.escribir(ruta, datos), limiteMs);
+  let medio = null;
+  if (cancion === undefined) {
+    medio = (await leerFinal(nube, pareja))?.cancion ?? null;
+  } else if (cancion) {
+    if (tipoDe(cancion) !== 'audio' || cancion.size > TOPE_ARCHIVO) {
+      throw Object.assign(new Error('Canción no admitida'), { archivo: cancion.name || 'canción' });
+    }
+    medio = await subirArchivo(escribir, pareja, cancion, 'audio', cancion.type);
+  }
+  await escribir(rutaFinal(pareja), { carta: String(carta).slice(0, 3000), textoNo: String(textoNo).slice(0, 300), cancion: medio });
+}
+
+export async function leerFinal(nube, pareja) {
+  return (await nube.leer(rutaFinal(pareja))) ?? null;
+}
+
+export async function leerRespuesta(nube, pareja) {
+  return (await nube.leer(rutaRespuesta(pareja))) ?? null;
+}
+
+export async function responderSi(nube, pareja) {
+  await nube.escribir(rutaRespuesta(pareja), { si: true, de: pareja.lugar, en: nube.horaServidor() });
+}
+
+// «Mes N» del recorrido: 1 + meses completos entre la primera fecha y esta ('AAAA-MM-DD').
+export function mesDe(fecha, primera) {
+  const [a1, m1, d1] = primera.split('-').map(Number);
+  const [a2, m2, d2] = fecha.split('-').map(Number);
+  let meses = (a2 - a1) * 12 + (m2 - m1);
+  if (d2 < d1) meses -= 1;
+  return Math.max(0, meses) + 1;
 }

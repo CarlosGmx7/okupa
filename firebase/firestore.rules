@@ -160,6 +160,21 @@ service cloud.firestore {
         allow read: if esMiembro(codigo) && (esAutorEvento() || eventoAbierto());
         allow write: if esMiembro(codigo) && esAutorEvento();
       }
+      match /evento_final/{id} {
+        allow read: if esMiembro(codigo) && (esAutorEvento() || eventoAbierto());
+        allow write: if esMiembro(codigo) && esAutorEvento();
+      }
+      // La respuesta la da la pareja (nunca el autor), desde la apertura y una sola vez.
+      match /evento_respuesta/{id} {
+        allow get: if esMiembro(codigo);
+        allow list: if false;
+        allow create: if esMiembro(codigo) && !esAutorEvento() && eventoAbierto() && id == 'respuesta'
+          && request.resource.data.keys().hasOnly(['si', 'de', 'en'])
+          && request.resource.data.si == true
+          && request.resource.data.de == miLugar(codigo)
+          && request.resource.data.en == request.time;
+        allow update, delete: if false;
+      }
 
       match /perfiles/{lugar} { allow read, write: if esMiembro(codigo); }
       match /partidas/{id} { allow read, write: if esMiembro(codigo); }

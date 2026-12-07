@@ -83,3 +83,21 @@ describe('evento: hora de apertura', () => {
     assert.ok(REGLAS.includes('timestamp.value(1796770800000)'), 'las reglas deben usar esa hora');
   });
 });
+
+describe('evento: final y respuesta', () => {
+  it('el autor escribe y lee el final; la pareja no lo lee antes de la apertura', async () => {
+    await sembrar({ [`${RUTA}/evento/meta`]: { autor: 'a' } });
+    await assertSucceeds(setDoc(d('u1', 'evento_final/final'), { carta: 'x', textoNo: 'y', cancion: null }));
+    await assertSucceeds(getDoc(d('u1', 'evento_final/final')));
+    await assertFails(getDoc(d('u2', 'evento_final/final')));
+    await assertFails(setDoc(d('u2', 'evento_final/final'), { carta: 'z' }));
+  });
+  it('el autor nunca crea la respuesta; la pareja no antes de la apertura; los miembros la pueden leer', async () => {
+    await sembrar({ [`${RUTA}/evento/meta`]: { autor: 'a' } });
+    const { serverTimestamp } = await import('firebase/firestore');
+    await assertFails(setDoc(d('u1', 'evento_respuesta/respuesta'), { si: true, de: 'a', en: serverTimestamp() }));
+    await assertFails(setDoc(d('u2', 'evento_respuesta/respuesta'), { si: true, de: 'b', en: serverTimestamp() }));
+    await assertSucceeds(getDoc(d('u2', 'evento_respuesta/respuesta')));
+    await assertFails(getDoc(d('u9', 'evento_respuesta/respuesta')));
+  });
+});

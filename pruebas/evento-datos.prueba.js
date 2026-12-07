@@ -4,6 +4,7 @@ import { almacenEnMemoria } from './pareja.prueba.js';
 import { crearPareja, unirse } from '../js/nucleo/pareja.js';
 import {
   partirBase64, unirBase64, TOPE_ARCHIVO, tipoDe, asegurarAutor, subirMomento, listarMomentos, borrarMomento, leerMedio,
+  guardarFinal, leerFinal, leerRespuesta, responderSi, mesDe,
 } from '../js/modulos/evento/datos.js';
 
 async function dosCelulares() {
@@ -123,4 +124,34 @@ prueba('evento: al reintentar un momento no se vuelven a subir los archivos que 
   const [m] = await listarMomentos(a, parejaA);
   igual(m.medios.length, 2);
   igual(await bytesDe(await leerMedio(a, parejaA, m.medios[0])), [1]);
+});
+
+prueba('evento: mesDe cuenta meses completos desde la primera fecha, empezando en 1', () => {
+  igual(mesDe('2025-07-20', '2025-07-20'), 1);
+  igual(mesDe('2025-08-19', '2025-07-20'), 1);
+  igual(mesDe('2025-08-20', '2025-07-20'), 2);
+  igual(mesDe('2025-12-08', '2025-07-20'), 5);
+});
+
+prueba('evento: guardarFinal guarda carta, frase y canción; sin canción nueva conserva la anterior', async () => {
+  const { a, parejaA } = await dosCelulares();
+  await asegurarAutor(a, parejaA);
+  await guardarFinal(a, parejaA, { carta: 'texto', textoNo: 'otra', cancion: archivo([9, 8, 7], 'audio/mpeg', 'c.mp3') });
+  let f = await leerFinal(a, parejaA);
+  igual([f.carta, f.textoNo, f.cancion.tipo], ['texto', 'otra', 'audio']);
+  igual(await bytesDe(await leerMedio(a, parejaA, f.cancion)), [9, 8, 7]);
+  await guardarFinal(a, parejaA, { carta: 'texto 2', textoNo: 'otra' });
+  f = await leerFinal(a, parejaA);
+  igual(f.carta, 'texto 2');
+  igual(await bytesDe(await leerMedio(a, parejaA, f.cancion)), [9, 8, 7]);
+  igual(await leerFinal(a, { codigo: 'ZZZZZZ', lugar: 'a' }), null);
+});
+
+prueba('evento: responderSi guarda la respuesta de quien responde', async () => {
+  const { b, parejaB } = await dosCelulares();
+  igual(await leerRespuesta(b, parejaB), null);
+  await responderSi(b, parejaB);
+  const r = await leerRespuesta(b, parejaB);
+  igual([r.si, r.de], [true, 'b']);
+  verdadero(r.en);
 });
