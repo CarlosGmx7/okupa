@@ -196,3 +196,31 @@ prueba('evento vista: si el celular no dejó sonar la música, el botón ♪ la 
   limpiar(div);
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 });
+
+prueba('evento vista: la carta se escribe palabra por palabra y el sobre lo trae un gatito', async () => {
+  const { b } = await escenario({ final: { carta: 'Uno dos tres\ncuatro cinco', textoNo: 'x' }, momentos: 1 });
+  const div = await abrir(b);
+  await empezar(div);
+  await recorrer(div);
+  await hasta(() => div.querySelector('.evento-vista-sobre'));
+  verdadero(div.querySelector('.evento-vista-llegada .evento-gato'), 'falta el gatito que trae el sobre');
+  div.querySelector('.evento-vista-sobre').click();
+  await hasta(() => div.querySelector('.evento-vista-carta'));
+  const palabras = [...div.querySelectorAll('.evento-vista-palabra')];
+  igual(palabras.map((p) => p.textContent.trim()), ['Uno', 'dos', 'tres', 'cuatro', 'cinco']);
+  verdadero(parseFloat(palabras[4].style.animationDelay) > parseFloat(palabras[0].style.animationDelay));
+  limpiar(div);
+});
+
+prueba('evento vista: al cerrar la escena, la polaroid se revela', async () => {
+  const { b } = await escenario();
+  const div = await abrir(b);
+  await empezar(div);
+  momentos(div)[0].click();
+  await hasta(() => document.querySelector('.evento-vista-escena'));
+  boton(document.querySelector('.evento-vista-escena'), 'Cerrar').click();
+  await hasta(() => momentos(div)[0].dataset.estado === 'abierto');
+  verdadero(momentos(div)[0].classList.contains('revelando'));
+  igual(momentos(div)[1].classList.contains('revelando'), false);
+  limpiar(div);
+});

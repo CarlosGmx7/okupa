@@ -1447,3 +1447,121 @@ ul.chips { padding: 0; margin: 0; list-style: none; }
 .evento-preparar-mini img { width: 100%; height: 100%; object-fit: cover; }
 .evento-preparar-acciones { display: flex; gap: 10px; flex-wrap: wrap; }
 .evento-preparar [hidden] { display: none !important; }
+
+/* ===== Evento especial: movimiento (v35) ===== */
+/* Escena: vuela desde la polaroid; los textos entran escalonados; las fotos respiran. */
+.evento-vista-escena.con-vuelo { animation: none; transform-origin: center; }
+.evento-vista-escena-cabeza > *, .evento-vista-escena-titulo, .evento-vista-contador, .evento-vista-nota {
+  animation: evento-sube-texto .6s var(--suave) both;
+}
+.evento-vista-escena-cabeza > :nth-child(1) { animation-delay: .35s; }
+.evento-vista-escena-cabeza > :nth-child(2) { animation-delay: .5s; }
+.evento-vista-escena-cabeza > :nth-child(3) { animation-delay: .6s; }
+.evento-vista-escena-titulo { animation-delay: .7s; }
+.evento-vista-contador { animation-delay: .9s; }
+.evento-vista-nota { animation-delay: 1.1s; }
+@keyframes evento-sube-texto { from { opacity: 0; transform: translateY(14px); } }
+.evento-vista-marco img { animation: evento-respira-foto 14s ease-in-out infinite alternate, evento-aparece-foto .6s var(--suave) both; }
+@keyframes evento-respira-foto { from { transform: scale(1); } to { transform: scale(1.07) translate(-1%, -1%); } }
+@keyframes evento-aparece-foto { from { opacity: 0; filter: blur(8px); } }
+.evento-vista-marco .entra-der { animation: evento-desliza-der .5s var(--suave) both, evento-respira-foto 14s ease-in-out .5s infinite alternate; }
+.evento-vista-marco .entra-izq { animation: evento-desliza-izq .5s var(--suave) both, evento-respira-foto 14s ease-in-out .5s infinite alternate; }
+@keyframes evento-desliza-der { from { opacity: 0; transform: translateX(60px) scale(.94); } }
+@keyframes evento-desliza-izq { from { opacity: 0; transform: translateX(-60px) scale(.94); } }
+
+/* Al cerrar: la polaroid se revela y las huellitas caminan hasta la siguiente. */
+.evento-vista-momento.revelando .evento-vista-foto img { animation: evento-revelar 1.8s ease-out both; }
+@keyframes evento-revelar {
+  0% { filter: brightness(2.2) saturate(0) blur(6px); opacity: .5; }
+  60% { filter: brightness(1.2) saturate(.6) blur(1px); opacity: 1; }
+  100% { filter: none; }
+}
+.evento-vista-tramo.caminando .evento-vista-paso { animation: evento-paso .45s ease-out both; }
+.evento-vista-tramo.caminando .evento-vista-paso:nth-child(1) { animation-delay: .5s; }
+.evento-vista-tramo.caminando .evento-vista-paso:nth-child(2) { animation-delay: .8s; }
+.evento-vista-tramo.caminando .evento-vista-paso:nth-child(3) { animation-delay: 1.1s; }
+.evento-vista-tramo.caminando .evento-vista-paso:nth-child(4) { animation-delay: 1.4s; }
+@keyframes evento-paso { from { opacity: 0; scale: .3; } 60% { opacity: .9; scale: 1.25; } }
+
+/* Llegada a la carta. */
+.evento-vista::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(var(--velo-rgb), .35), rgba(var(--velo-rgb), .92));
+  opacity: 0; transition: opacity 2.4s ease;
+}
+.evento-vista.evento-vista-oscuro::before { opacity: 1; }
+.evento-vista-final { position: relative; z-index: 2; }
+.evento-vista-llegada { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 300px; padding-top: 40px; }
+.evento-vista-junta { position: absolute; left: 50%; top: 150px; width: 0; height: 0; pointer-events: none; }
+.evento-vista-junta-corazon {
+  position: absolute; width: 22px; height: 22px; margin: -11px; color: var(--vino-claro);
+  animation: evento-junta 2.2s cubic-bezier(.5, 0, .3, 1) both;
+}
+.evento-vista-junta-corazon:nth-child(even) { color: var(--dorado); }
+@keyframes evento-junta {
+  from { transform: translate(var(--dx), var(--dy)) scale(.6); opacity: 0; }
+  30% { opacity: .9; }
+  85% { transform: translate(0, 0) scale(1); opacity: .9; }
+  to { transform: translate(0, 0) scale(.2); opacity: 0; }
+}
+.evento-vista-gato-camina {
+  position: absolute; top: 96px; left: 0; width: 64px; height: 64px;
+  animation: evento-gato-camina 2.6s ease-in-out .3s both;
+}
+.evento-vista-gato-camina svg { width: 100%; height: 100%; animation: evento-gato-paso .35s ease-in-out 8 alternate .3s; }
+@keyframes evento-gato-camina {
+  0% { transform: translateX(-90px); opacity: 0; }
+  15% { opacity: 1; }
+  60% { transform: translateX(calc(50vw - 110px)); opacity: 1; }
+  100% { transform: translateX(calc(100vw + 40px)); opacity: 0; }
+}
+@keyframes evento-gato-paso { to { transform: translateY(-5px) rotate(4deg); } }
+.evento-vista-sobre {
+  animation: evento-sobre-llega .9s var(--resorte) 1.5s both, evento-sobre-mece 2.4s ease-in-out 2.6s infinite;
+  background: none; border: 0; padding: 10px 20px 18px;
+}
+@keyframes evento-sobre-llega { from { opacity: 0; transform: translateY(30px) scale(.6); } }
+@keyframes evento-sobre-mece { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-4px); } }
+.evento-vista-sobre-cuerpo {
+  position: relative; display: block; width: 150px; height: 100px; border-radius: 8px; perspective: 600px;
+  background: linear-gradient(160deg, #f3e9dc, #e6d6c3); box-shadow: 0 16px 34px rgba(0, 0, 0, .5);
+}
+.evento-vista-sobre-solapa {
+  position: absolute; left: 0; top: 0; width: 100%; height: 60%; z-index: 3; transform-origin: top center;
+  background: linear-gradient(180deg, #e9dccb, #d9c6af); clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transition: transform .5s ease;
+}
+.evento-vista-sobre-papel {
+  position: absolute; left: 10%; right: 10%; top: 12%; height: 76%; z-index: 1; border-radius: 4px; background: #fffaf2;
+  transition: transform .45s ease .3s;
+}
+.evento-vista-sobre-sello {
+  position: absolute; left: 50%; top: 52%; z-index: 4; transform: translate(-50%, -50%); width: 30px; height: 30px;
+  display: grid; place-items: center; border-radius: 50%; background: var(--vino); color: var(--crema); font-size: .9rem;
+  transition: opacity .2s;
+}
+.evento-vista-sobre-texto { display: block; margin-top: 14px; font-family: var(--serif); font-style: italic; font-size: 1.25rem; color: var(--crema); }
+.evento-vista-sobre.abriendo { animation: none; }
+.evento-vista-sobre.abriendo .evento-vista-sobre-sello { opacity: 0; }
+.evento-vista-sobre.abriendo .evento-vista-sobre-solapa { transform: rotateX(180deg); z-index: 0; }
+.evento-vista-sobre.abriendo .evento-vista-sobre-papel { transform: translateY(-60%); z-index: 2; }
+
+/* La carta: se despliega y el texto aparece palabra por palabra. */
+.evento-vista-palabra { display: inline-block; animation: evento-palabra .7s ease-out both; }
+.evento-vista-palabra.fija { animation: none; }
+@keyframes evento-palabra { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
+.evento-vista-botones { animation: evento-botones .7s var(--resorte) var(--tras, 0s) both; }
+@keyframes evento-botones { from { opacity: 0; transform: translateY(16px) scale(.8); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .evento-vista-escena-cabeza > *, .evento-vista-escena-titulo, .evento-vista-contador, .evento-vista-nota,
+  .evento-vista-marco img, .evento-vista-marco .entra-der, .evento-vista-marco .entra-izq,
+  .evento-vista-momento.revelando .evento-vista-foto img, .evento-vista-tramo.caminando .evento-vista-paso,
+  .evento-vista-junta-corazon, .evento-vista-gato-camina, .evento-vista-gato-camina svg,
+  .evento-vista-palabra, .evento-vista-botones { animation: none !important; }
+  .evento-vista-junta, .evento-vista-gato-camina { display: none; }
+  .evento-vista::before { transition: none; }
+}
+.evento-vista-camino, .evento-vista-cabecera { transition: opacity 2.4s ease, filter 2.4s ease; }
+.evento-vista-oscuro .evento-vista-camino, .evento-vista-oscuro .evento-vista-cabecera { opacity: .3; filter: blur(1px); }
+.evento-vista.evento-vista-oscuro { padding-bottom: 45vh; }

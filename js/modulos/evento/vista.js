@@ -127,6 +127,20 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
     const recorrido = el('div', { clase: 'evento-vista-camino' });
     const final_ = el('div', { clase: 'evento-vista-final' });
     let cartaAbierta = !!respuesta;
+    let recienAbierto = -1; // el momento que se acaba de cerrar (para animarlo)
+    const lento = () => !movimientoReducido();
+    // Sube o baja el volumen de la música poco a poco.
+    function volumen(hasta, ms = 1200) {
+      if (!audio) return;
+      const desde = audio.volume;
+      const t0 = performance.now();
+      const paso = (t) => {
+        const k = Math.min(1, (t - t0) / ms);
+        try { audio.volume = desde + (hasta - desde) * k; } catch { /* algunos celulares no dejan */ }
+        if (k < 1) requestAnimationFrame(paso);
+      };
+      requestAnimationFrame(paso);
+    }
 
     function tarjeta(m, i) {
       const estado = i < abiertos ? 'abierto' : i === abiertos ? 'siguiente' : 'bloqueado';
@@ -140,7 +154,7 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
       const nodo = el('button', {
         type: 'button', clase: `evento-vista-momento evento-vista-${lado}`,
         'aria-label': estado === 'bloqueado' ? 'Momento todavía cerrado' : `Abrir el momento del ${fechaLarga(m.fecha)}`,
-        onclick: () => { if (estado !== 'bloqueado') abrirEscena(m, i); },
+        onclick: (e) => { if (estado !== 'bloqueado') abrirEscena(m, i, e.currentTarget); },
       },
       el('span', { clase: 'evento-vista-polaroid' }, foto,
         el('span', { clase: 'evento-vista-pie' },
@@ -149,12 +163,13 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
           estado === 'abierto' && m.titulo ? el('span', { clase: 'evento-vista-titulo' }, m.titulo) : '',
           estado === 'siguiente' ? el('span', { clase: 'evento-vista-toca' }, 'Toca aquí') : '')));
       nodo.dataset.estado = estado;
+      if (i === recienAbierto) nodo.classList.add('revelando'); // la polaroid se revela como foto instantánea
       nodo.style.setProperty('--giro', `${[-4, 3, -2, 5, -3, 2][i % 6]}deg`);
       return nodo;
     }
     function tramo(i) {
       // Camino de huellitas que cruza de un lado al otro entre dos momentos.
-      const tr = el('div', { clase: `evento-vista-tramo ${i % 2 ? 'hacia-izq' : 'hacia-der'}`, 'aria-hidden': 'true' });
+      const tr = el('div', { clase: `evento-vista-tramo ${i % 2 ? 'hacia-izq' : 'hacia-der'}${i === recienAbierto ? ' caminando' : ''}`, 'aria-hidden': 'true' });
       for (let k = 0; k < 4; k++) tr.append(huella('evento-huella evento-vista-paso'));
       return tr;
     }
@@ -168,12 +183,46 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
     function pintarFinal() {
       if (abiertos < momentos.length) { final_.replaceChildren(); return; }
       if (!cartaAbierta) {
-        final_.replaceChildren(tramo(momentos.length), el('button', {
-          type: 'button', clase: 'evento-vista-sobre', onclick: () => { cartaAbierta = true; pintarFinal(); final_.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); },
-        }, el('span', { clase: 'evento-vista-sobre-icono', 'aria-hidden': 'true' }, '💌'), el('span', {}, 'Una última cosa…')));
+        // Llegada: se oscurece, los corazones se juntan, la música baja y un gatito trae el sobre.
+        final_.closest('.evento-vista')?.classList.add('evento-vista-oscuro');
+        volumen(0.45);
+        const corazones = el('div', { clase: 'evento-vista-junta', 'aria-hidden': 'true' });
+        for (let k = 0; k < 10; k++) {
+          const c = corazon('evento-vista-junta-corazon');
+          const ang = (k / 10) * Math.PI * 2;
+          c.style.setProperty('--dx', `${Math.round(Math.cos(ang) * 180)}px`);
+          c.style.setProperty('--dy', `${Math.round(Math.sin(ang) * 220)}px`);
+          c.style.animationDelay = `${(k % 5) * 0.12}s`;
+          corazones.append(c);
+        }
+        const sobre = el('button', {
+          type: 'button', clase: 'evento-vista-sobre',
+          onclick: () => {
+            if (sobre.classList.contains('abriendo')) return;
+            const abrirCarta = () => { cartaAbierta = true; pintarFinal(); final_.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); };
+            if (!lento()) { abrirCarta(); return; }
+            sobre.classList.add('abriendo');
+            setTimeout(abrirCarta, 750);
+          },
+        },
+        el('span', { clase: 'evento-vista-sobre-cuerpo', 'aria-hidden': 'true' },
+          el('span', { clase: 'evento-vista-sobre-solapa' }), el('span', { clase: 'evento-vista-sobre-papel' }), el('span', { clase: 'evento-vista-sobre-sello' }, '❤')),
+        el('span', { clase: 'evento-vista-sobre-texto' }, 'Una última cosa…'));
+        final_.replaceChildren(tramo(momentos.length), el('div', { clase: 'evento-vista-llegada' },
+          corazones, el('span', { clase: 'evento-vista-gato-camina', 'aria-hidden': 'true' }, gato('evento-gato')), sobre));
         return;
       }
-      const parrafos = (final?.carta || CARTA_NEUTRA).split(/\n+/).filter(Boolean).map((t) => el('p', {}, t));
+      // La carta se escribe palabra por palabra, despacio, para leerla juntos.
+      const PAUSA = 0.32;
+      let n = 0;
+      const animar = !respuesta;
+      const parrafos = (final?.carta || CARTA_NEUTRA).split(/\n+/).filter(Boolean).map((t) => el('p', {},
+        ...t.split(/\s+/).filter(Boolean).flatMap((w) => {
+          const span = el('span', { clase: animar ? 'evento-vista-palabra' : 'evento-vista-palabra fija' }, w);
+          span.style.animationDelay = `${(n++) * PAUSA + 0.9}s`;
+          return [span, ' '];
+        })));
+      const finEscritura = animar ? n * PAUSA + 1.2 : 0;
       const carta = el('div', { clase: 'evento-vista-carta' }, gato('evento-gato evento-vista-carta-gato'), ...parrafos);
       if (respuesta) {
         const ms = msDe(respuesta.en);
@@ -194,8 +243,12 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
           si.style.setProperty('--escala', String(Math.min(1.6, 1 + veces * 0.15)));
         },
       }, 'No');
-      carta.append(el('div', { clase: 'evento-vista-botones' }, si, no), frase);
+      const botones = el('div', { clase: 'evento-vista-botones' }, si, no);
+      botones.style.setProperty('--tras', `${finEscritura}s`);
+      carta.append(botones, frase);
       final_.replaceChildren(carta);
+      // La música vuelve a su volumen cuando aparecen los botones.
+      setTimeout(() => volumen(1), finEscritura * 1000);
     }
 
     async function decirSi() {
@@ -208,7 +261,7 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
       } catch { /* si falla, la celebración sigue; al volver a entrar se puede responder otra vez */ }
     }
 
-    function abrirEscena(m, i) {
+    function abrirEscena(m, i, origen = null) {
       if (document.querySelector('.evento-vista-escena')) return;
       const medios = m.medios || [];
       let actual = 0;
@@ -230,14 +283,17 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
             nodo.addEventListener('play', pausarMusica);
             nodo.addEventListener('pause', seguirMusica);
           }
+          if (direccion) nodo.classList.add(direccion > 0 ? 'entra-der' : 'entra-izq');
           marco.replaceChildren(nodo);
         } catch {
           urls.delete(medio.id);
           if (pedido === actual) marco.replaceChildren(el('p', { clase: 'vacio' }, 'No se pudo cargar. Toca otra vez la flecha.'));
         }
       };
+      let direccion = 0;
       const mover = (paso) => {
         if (medios.length < 2) return;
+        direccion = paso;
         actual = (actual + paso + medios.length) % medios.length;
         marco.querySelectorAll('video, audio').forEach((v) => v.pause());
         mostrar();
@@ -252,13 +308,38 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
       });
       // El botón atrás del celular cierra la escena en vez de salir del evento.
       const alAtras = () => cerrar(true);
+      let cerrando = false;
       const cerrar = (desdeAtras = false) => {
+        if (cerrando) return;
+        cerrando = true;
         window.removeEventListener('popstate', alAtras);
         if (!desdeAtras && history.state?.eventoEscena) history.back();
         escena.querySelectorAll('video, audio').forEach((v) => v.pause());
+        const vuelta = vuelo(true);
+        if (vuelta) vuelta.finished.then(terminar, terminar);
+        else terminar();
+      };
+      // La escena crece desde la polaroid tocada (y al cerrar vuelve a ella).
+      function vuelo(alReves) {
+        const pol = origen?.isConnected && origen.querySelector('.evento-vista-polaroid');
+        if (!pol || !lento() || typeof escena.animate !== 'function') return null;
+        const r = pol.getBoundingClientRect();
+        const vw = window.innerWidth || 1;
+        const vh = window.innerHeight || 1;
+        const desde = {
+          transform: `translate(${r.left + r.width / 2 - vw / 2}px, ${r.top + r.height / 2 - vh / 2}px) scale(${r.width / vw}, ${r.height / vh}) rotate(${getComputedStyle(origen).getPropertyValue('--giro') || '0deg'})`,
+          opacity: 0.3, borderRadius: '24px',
+        };
+        const hasta = { transform: 'none', opacity: 1, borderRadius: '0px' };
+        return escena.animate(alReves ? [hasta, desde] : [desde, hasta],
+          { duration: alReves ? 380 : 560, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+      }
+      const terminar = () => {
+        if (!escena.isConnected) return;
         escena.remove();
         seguirMusica();
         if (i === abiertos) {
+          recienAbierto = i;
           abiertos += 1;
           try { ctx.almacen?.escribir?.(CLAVE_AVANCE, abiertos); } catch { /* sin almacenamiento: solo en memoria */ }
           pintarRecorrido();
@@ -279,6 +360,8 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
         contador,
         m.nota ? el('p', { clase: 'evento-vista-nota' }, m.nota) : '');
       document.body.append(escena);
+      if (lento()) escena.classList.add('con-vuelo');
+      vuelo(false);
       try { history.pushState({ eventoEscena: true }, ''); } catch { /* sin historial */ }
       window.addEventListener('popstate', alAtras);
       mostrar();
