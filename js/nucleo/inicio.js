@@ -1,5 +1,6 @@
 // Pantallas propias del núcleo: inicio y "Acerca de".
 import { el } from './ui.js';
+import { tarjetaEvento } from './evento.js';
 import { icono, iconoLinea } from './iconos.js';
 import { miPareja } from './pareja.js';
 import { leerAjustes } from './ajustes.js';
@@ -195,6 +196,7 @@ export function pantallaInicio(contenedor, _params, ctx) {
       }, el('img', { clase: 'inicio-portada', src: fuentePortada(ctx.almacen), alt: '', onerror: (e) => { if (!e.target.src.endsWith(PORTADA_ORIGINAL)) e.target.src = PORTADA_ORIGINAL; } })),
       el('h1', { clase: 'logo' }, 'Okupa'),
       el('p', { clase: 'lema' }, 'Preguntas para conocerse de verdad')),
+    tarjetaEvento(),
     solicitudes,
     avisoApk,
     clasica ? tarjetaJuntos(ctx.almacen, ctx.modulos) : el('div', {}, ctx.almacen && miPareja(ctx.almacen) ? null : enlaceEnlazar()),
