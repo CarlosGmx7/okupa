@@ -287,3 +287,22 @@ prueba('evento vista: mientras suena un video no se descarga el siguiente moment
   igual(document.body.classList.contains('evento-escena-abierta'), false);
   limpiar(div);
 });
+
+prueba('evento vista: en la carta hay un botón para volver a los momentos', async () => {
+  const { b } = await escenario({ momentos: 1 });
+  const div = await abrir(b);
+  await empezar(div);
+  await recorrer(div);
+  await hasta(() => div.querySelector('.evento-vista-sobre'));
+  div.querySelector('.evento-vista-sobre').click();
+  await hasta(() => div.querySelector('.evento-vista-carta'));
+  const volver = boton(div, 'Volver a los momentos');
+  verdadero(volver, 'falta el botón');
+  verdadero(div.querySelector('.evento-vista').classList.contains('evento-vista-oscuro'));
+  volver.click();
+  await hasta(() => !div.querySelector('.evento-vista').classList.contains('evento-vista-oscuro'));
+  igual(boton(div, 'Volver a los momentos'), undefined);
+  verdadero(div.querySelector('.evento-vista-carta'), 'la carta sigue ahí abajo');
+  igual(momentos(div).length, 1);
+  limpiar(div);
+});

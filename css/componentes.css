@@ -1574,3 +1574,11 @@ body.evento-escena-abierta .evento-vista-polaroid,
 body.evento-escena-abierta .evento-vista-paso,
 body.evento-escena-abierta .evento-vista-foto img,
 body.evento-escena-abierta .evento-vista-cabecera-gato { animation-play-state: paused; }
+.evento-vista-regresar {
+  position: fixed; left: 16px; top: max(14px, env(safe-area-inset-top)); z-index: 40;
+  padding: 10px 16px; border-radius: 999px; border: 1px solid var(--dorado-suave);
+  background: rgba(var(--velo-rgb), .75); color: var(--crema); font: inherit; font-size: .95rem; cursor: pointer;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: evento-sube-texto .6s var(--suave) 1s both;
+}
+@media (prefers-reduced-motion: reduce) { .evento-vista-regresar { animation: none; } }

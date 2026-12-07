@@ -185,8 +185,22 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
       if (abiertos < momentos.length) { final_.replaceChildren(); return; }
       if (!cartaAbierta) {
         // Llegada: se oscurece, los corazones se juntan, la música baja y un gatito trae el sobre.
-        final_.closest('.evento-vista')?.classList.add('evento-vista-oscuro');
+        const raiz = final_.closest('.evento-vista');
+        raiz?.classList.add('evento-vista-oscuro');
         volumen(0.45);
+        // Botón fijo para volver al recorrido de los meses en cualquier momento de la carta.
+        if (raiz && !raiz.querySelector('.evento-vista-regresar')) {
+          const regresar = el('button', {
+            clase: 'evento-vista-regresar', type: 'button',
+            onclick: () => {
+              raiz.classList.remove('evento-vista-oscuro');
+              regresar.remove();
+              volumen(1);
+              window.scrollTo?.({ top: 0, behavior: lento() ? 'smooth' : 'auto' });
+            },
+          }, '← Volver a los momentos');
+          raiz.append(regresar);
+        }
         const corazones = el('div', { clase: 'evento-vista-junta', 'aria-hidden': 'true' });
         for (let k = 0; k < 10; k++) {
           const c = corazon('evento-vista-junta-corazon');
