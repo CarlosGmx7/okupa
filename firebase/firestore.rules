@@ -137,6 +137,30 @@ service cloud.firestore {
                 && request.time >= resource.data.rechazada + duration.value(24, 'h'))));
       }
 
+      // Evento especial: el autor (quien carga primero) escribe; el otro miembro lee solo desde la apertura,
+      // el 8 de diciembre de 2026 a las 6:00 p. m. de Colombia (23:00 UTC).
+      function esAutorEvento() {
+        return exists(/databases/$(db)/documents/parejas/$(codigo)/evento/meta)
+          && get(/databases/$(db)/documents/parejas/$(codigo)/evento/meta).data.autor == miLugar(codigo);
+      }
+      function eventoAbierto() { return request.time >= timestamp.value(1796770800000); }
+      match /evento/{doc} {
+        allow get: if esMiembro(codigo);
+        allow list: if false;
+        allow create: if esMiembro(codigo) && doc == 'meta'
+          && request.resource.data.keys().hasOnly(['autor'])
+          && request.resource.data.autor == miLugar(codigo);
+        allow update, delete: if false;
+      }
+      match /evento_momentos/{id} {
+        allow read: if esMiembro(codigo) && (esAutorEvento() || eventoAbierto());
+        allow write: if esMiembro(codigo) && esAutorEvento();
+      }
+      match /evento_partes/{id} {
+        allow read: if esMiembro(codigo) && (esAutorEvento() || eventoAbierto());
+        allow write: if esMiembro(codigo) && esAutorEvento();
+      }
+
       match /perfiles/{lugar} { allow read, write: if esMiembro(codigo); }
       match /partidas/{id} { allow read, write: if esMiembro(codigo); }
       match /estado/{doc} { allow read, write: if esMiembro(codigo); }
