@@ -1,7 +1,7 @@
 // Pantalla oculta para preparar el evento especial: se carga cada día con sus archivos y al final se sube todo.
 import { el } from '../../nucleo/ui.js';
 import { exigirPareja } from '../../nucleo/pantallas-pareja.js';
-import { asegurarAutor, subirMomento, listarMomentos, borrarMomento } from './datos.js';
+import { asegurarAutor, subirMomento, listarMomentos, borrarMomento, leerFinal, guardarFinal } from './datos.js';
 
 const MAX_TITULO = 80;
 const MAX_NOTA = 2000;
@@ -162,6 +162,30 @@ export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = 
       }
     }
 
+    // El final: la carta, la frase si dice que no y la canción de fondo (todo queda en la nube, no en el código).
+    const entradaCarta = el('textarea', { clase: 'evento-preparar-carta', maxlength: 3000, rows: 8 });
+    const entradaNo = el('input', { type: 'text', clase: 'evento-preparar-no', maxlength: 300 });
+    const entradaCancion = el('input', { type: 'file', clase: 'evento-preparar-cancion', accept: 'audio/*' });
+    const estadoCancion = el('span', { clase: 'campo-ayuda' }, 'Sin canción todavía');
+    const avisoFinal = el('p', { clase: 'evento-preparar-aviso', role: 'status', 'aria-live': 'polite' });
+    const botonFinal = el('button', { clase: 'boton', type: 'button', onclick: () => guardarElFinal() }, 'Guardar final');
+    async function guardarElFinal() {
+      botonFinal.disabled = true;
+      avisoFinal.textContent = 'Guardando…';
+      try {
+        const cancion = entradaCancion.files[0];
+        await guardarFinal(nube, pareja, { carta: entradaCarta.value, textoNo: entradaNo.value, ...(cancion ? { cancion } : {}) });
+        if (cancion) { estadoCancion.textContent = 'Canción guardada'; entradaCancion.value = ''; }
+        avisoFinal.textContent = 'Final guardado.';
+      } catch (e) {
+        avisoFinal.textContent = e?.archivo
+          ? `No se pudo guardar «${e.archivo}» (debe ser audio de hasta 20 MB o hubo un problema de conexión).`
+          : 'No se pudo guardar. Revisa la conexión e intenta otra vez.';
+      } finally {
+        botonFinal.disabled = false;
+      }
+    }
+
     const alSalir = (e) => { if (pendientes.length) { e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('beforeunload', alSalir);
     window.addEventListener('hashchange', () => window.removeEventListener('beforeunload', alSalir), { once: true });
@@ -178,9 +202,24 @@ export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = 
         miniaturas,
         el('button', { clase: 'boton', type: 'button', onclick: continuar }, 'Continuar')),
       aviso,
-      porSubir, listaPendientes, botonFinalizar));
+      porSubir, listaPendientes, botonFinalizar,
+      el('h2', { clase: 'titulo-parte' }, 'Final'),
+      el('div', { clase: 'evento-preparar-form' },
+        el('label', { clase: 'campo' }, 'Carta final', entradaCarta),
+        el('label', { clase: 'campo' }, 'Si dice que no', entradaNo),
+        el('label', { clase: 'campo' }, 'Canción de fondo', entradaCancion, estadoCancion),
+        botonFinal),
+      avisoFinal));
     pintarPendientes();
     try { await recargar(); } catch { aviso.textContent = 'No se pudo leer lo guardado. Revisa la conexión.'; }
+    try {
+      const f = await leerFinal(nube, pareja);
+      if (f) {
+        entradaCarta.value = f.carta || '';
+        entradaNo.value = f.textoNo || '';
+        if (f.cancion) estadoCancion.textContent = 'Canción guardada';
+      }
+    } catch { /* sin conexión: los campos quedan vacíos */ }
   }
 
   return { preparar };

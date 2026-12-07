@@ -3,7 +3,7 @@ import { crearMundoFalso } from './nube-falsa.js';
 import { almacenEnMemoria } from './pareja.prueba.js';
 import { crearPareja, unirse } from '../js/nucleo/pareja.js';
 import { crearPantallasEvento } from '../js/modulos/evento/pantallas.js';
-import { listarMomentos, asegurarAutor, subirMomento, TOPE_ARCHIVO } from '../js/modulos/evento/datos.js';
+import { listarMomentos, asegurarAutor, subirMomento, TOPE_ARCHIVO, leerFinal, guardarFinal } from '../js/modulos/evento/datos.js';
 import evento from '../js/modulos/evento/modulo.js';
 import { hasta, boton } from './diario-pantallas.prueba.js';
 
@@ -150,5 +150,29 @@ prueba('evento pantalla: con pendientes, «← Inicio» pregunta y si dices que 
   volver.dispatchEvent(ev2);
   igual(ev2.defaultPrevented, true);
   igual(preguntas.length, 1);
+  div.remove();
+});
+
+prueba('evento pantalla: el final (carta, frase del no y canción) se guarda y vuelve relleno', async () => {
+  const { a, pantallas } = await dosCelulares();
+  let div = await abrir(a, pantallas);
+  await hasta(() => div.querySelector('.evento-preparar-carta'));
+  igual(div.querySelector('.evento-preparar-carta').maxLength, 3000);
+  igual(div.querySelector('.evento-preparar-no').maxLength, 300);
+  div.querySelector('.evento-preparar-carta').value = 'hola carta';
+  div.querySelector('.evento-preparar-no').value = 'frase';
+  const input = div.querySelector('.evento-preparar-cancion');
+  const dt = new DataTransfer();
+  dt.items.add(new File([new Uint8Array([1, 2])], 'c.mp3', { type: 'audio/mpeg' }));
+  input.files = dt.files;
+  boton(div, 'Guardar final').click();
+  await hasta(() => textoDe(div).includes('Final guardado.'));
+  const f = await leerFinal(a.nube, a.pareja);
+  igual([f.carta, f.textoNo, f.cancion?.tipo], ['hola carta', 'frase', 'audio']);
+  div.remove();
+  div = await abrir(a, pantallas);
+  await hasta(() => div.querySelector('.evento-preparar-carta')?.value === 'hola carta');
+  igual(div.querySelector('.evento-preparar-no').value, 'frase');
+  verdadero(textoDe(div).includes('Canción guardada'));
   div.remove();
 });
