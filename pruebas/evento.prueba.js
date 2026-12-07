@@ -1,5 +1,5 @@
 import { prueba, igual, verdadero } from './corredor.js';
-import { estadoEvento, tarjetaEvento, APERTURA_EVENTO_MS } from '../js/nucleo/evento.js';
+import { estadoEvento, tarjetaEvento, eventoVencido, APERTURA_EVENTO_MS } from '../js/nucleo/evento.js';
 
 const bogota = (texto) => Date.parse(`${texto}-05:00`);
 
@@ -27,4 +27,19 @@ prueba('evento: la tarjeta del inicio tiene el título grande y el detalle', () 
   igual(t.querySelector('.evento-titulo').textContent, 'Evento especial');
   igual(t.querySelector('.evento-detalle').textContent, 'Disponible mañana desde las 6:00\u00a0p.\u00a0m.');
   verdadero(t.querySelector('.evento-llama'), 'falta la velita');
+});
+
+prueba('evento: desde el 9 de diciembre (Colombia) ya no hay tarjeta en el inicio', () => {
+  igual(eventoVencido(bogota('2026-12-08T23:59:00')), false);
+  igual(eventoVencido(bogota('2026-12-09T00:00:00')), true);
+  igual(tarjetaEvento({ ahora: () => bogota('2026-12-09T08:00:00') }), null);
+});
+
+prueba('evento: si la tarjeta sigue abierta a medianoche del 9, se quita sola', async () => {
+  let ahora = bogota('2026-12-08T23:59:59');
+  const t = tarjetaEvento({ ahora: () => ahora, cada: 10 });
+  document.body.append(t);
+  ahora = bogota('2026-12-09T00:00:01');
+  await new Promise((r) => setTimeout(r, 60));
+  igual(t.isConnected, false);
 });

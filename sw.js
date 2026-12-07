@@ -1,6 +1,6 @@
 // Guarda Okupa en el dispositivo para que funcione sin internet.
 // Al cambiar cualquier archivo, sube la versión (okupa-v15 → okupa-v16) para que los celulares la actualicen.
-const CACHE = 'okupa-v31';
+const CACHE = 'okupa-v32';
 
 const PRECACHE = [
   "./",
@@ -59,6 +59,9 @@ const PRECACHE = [
   "js/modulos/capsula/datos.js",
   "js/modulos/capsula/modulo.js",
   "js/modulos/capsula/pantallas.js",
+  "js/modulos/evento/datos.js",
+  "js/modulos/evento/modulo.js",
+  "js/modulos/evento/pantallas.js",
   "js/modulos/diario/archivo.js",
   "iconos/mapa/carlos.png",
   "iconos/mapa/yuli.png",

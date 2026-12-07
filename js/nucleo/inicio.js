@@ -196,7 +196,7 @@ export function pantallaInicio(contenedor, _params, ctx) {
       }, el('img', { clase: 'inicio-portada', src: fuentePortada(ctx.almacen), alt: '', onerror: (e) => { if (!e.target.src.endsWith(PORTADA_ORIGINAL)) e.target.src = PORTADA_ORIGINAL; } })),
       el('h1', { clase: 'logo' }, 'Okupa'),
       el('p', { clase: 'lema' }, 'Preguntas para conocerse de verdad')),
-    tarjetaEvento(),
+    tarjetaEvento() || '', // null desde el 9 de diciembre; '' evita que append escriba «null»
     solicitudes,
     avisoApk,
     clasica ? tarjetaJuntos(ctx.almacen, ctx.modulos) : el('div', {}, ctx.almacen && miPareja(ctx.almacen) ? null : enlaceEnlazar()),

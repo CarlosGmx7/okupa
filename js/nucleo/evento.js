@@ -25,7 +25,12 @@ export function estadoEvento(ahoraMs, aperturaMs = APERTURA_EVENTO_MS, diaApertu
   return { abierto: false, detalle: `Disponible el 8 de diciembre ${HORA}` };
 }
 
+// Desde el día siguiente (en Colombia) el aviso ya no se muestra.
+export const eventoVencido = (ahoraMs, diaApertura = DIA_APERTURA) => diaEnColombia(ahoraMs) > diaApertura;
+
+// Devuelve null cuando el evento ya pasó.
 export function tarjetaEvento({ ahora = Date.now, cada = 30000 } = {}) {
+  if (eventoVencido(ahora())) return null;
   const detalle = el('span', { clase: 'evento-detalle' });
   const cuenta = el('span', { clase: 'evento-cuenta' });
   const tarjeta = el('div', { clase: 'evento-especial', role: 'status' },
@@ -35,6 +40,7 @@ export function tarjetaEvento({ ahora = Date.now, cada = 30000 } = {}) {
       detalle, cuenta));
   let visto = false;
   const pintar = () => {
+    if (eventoVencido(ahora())) { tarjeta.remove(); return; }
     const e = estadoEvento(ahora());
     detalle.textContent = e.detalle;
     cuenta.textContent = e.cuenta || '';

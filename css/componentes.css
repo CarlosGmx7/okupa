@@ -1283,3 +1283,14 @@ ul.chips { padding: 0; margin: 0; list-style: none; }
 .evento-detalle { font-size: 1rem; }
 .evento-cuenta { font-size: 0.875rem; color: var(--tenue); }
 .evento-cuenta:empty { display: none; }
+
+/* Preparar evento (pantalla oculta) */
+.evento-preparar-form { margin-bottom: 12px; }
+.evento-preparar-form .campo { margin-bottom: 12px; }
+.evento-preparar-form input:not([type=file]), .evento-preparar-form textarea { width: 100%; box-sizing: border-box; }
+.evento-preparar-miniaturas { display: flex; flex-wrap: wrap; gap: 6px; }
+.evento-preparar-miniaturas img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
+.evento-preparar-archivo { font-size: 0.85rem; padding: 4px 8px; border-radius: 8px; background: var(--superficie-2, rgba(127,127,127,.15)); }
+.evento-preparar-aviso { min-height: 1.4em; margin: 8px 0; }
+.evento-preparar-guardado, .evento-preparar-pendiente { display: flex; align-items: center; gap: 10px; }
+.evento-preparar-guardado .fila-cuerpo, .evento-preparar-pendiente .fila-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

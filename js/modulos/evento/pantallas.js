@@ -1,0 +1,176 @@
+// Pantalla oculta para preparar el evento especial: se carga cada día con sus archivos y al final se sube todo.
+import { el } from '../../nucleo/ui.js';
+import { exigirPareja } from '../../nucleo/pantallas-pareja.js';
+import { asegurarAutor, subirMomento, listarMomentos, borrarMomento } from './datos.js';
+
+const MAX_TITULO = 80;
+const MAX_NOTA = 2000;
+
+function fechaLarga(fecha) {
+  const [a, m, d] = fecha.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d, 12)).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+const cuantos = (n) => (n === 1 ? '1 archivo' : `${n} archivos`);
+// Con título, el detalle repite la fecha; sin título la fecha ya es el título.
+const detalle = (m, n) => (m.titulo ? `${fechaLarga(m.fecha)} · ${cuantos(n)}` : cuantos(n));
+
+export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = {}) {
+  async function preparar(contenedor, _params, ctx) {
+    const zona = el('div');
+    contenedor.append(el('a', { clase: 'volver', href: '#/' }, '← Inicio'), zona);
+    const r = await exigirPareja(zona, ctx);
+    if (!r) return;
+    const { nube, pareja } = r;
+    let autor;
+    try {
+      autor = await asegurarAutor(nube, pareja);
+    } catch {
+      zona.replaceChildren(el('p', { clase: 'vacio' }, 'No se pudo abrir. Revisa la conexión.'));
+      return;
+    }
+    if (autor !== pareja.lugar) {
+      zona.replaceChildren(el('p', { clase: 'vacio' }, 'Esta sección no está disponible.'));
+      return;
+    }
+
+    let guardados = [];
+    const pendientes = [];
+    let subiendo = false;
+
+    const listaGuardados = el('ul', { clase: 'lista evento-preparar-guardados' });
+    const listaPendientes = el('ul', { clase: 'lista evento-preparar-pendientes' });
+    const aviso = el('p', { clase: 'evento-preparar-aviso', role: 'status', 'aria-live': 'polite' });
+    const entradaFecha = el('input', { type: 'date' });
+    const entradaTitulo = el('input', { type: 'text', clase: 'evento-preparar-titulo', maxlength: MAX_TITULO, placeholder: 'Título (opcional)' });
+    const entradaNota = el('textarea', { maxlength: MAX_NOTA, rows: 3, placeholder: 'Nota (opcional)' });
+    const miniaturas = el('div', { clase: 'evento-preparar-miniaturas' });
+    let urls = [];
+    const limpiarMiniaturas = () => { urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; miniaturas.replaceChildren(); };
+    const entradaArchivos = el('input', {
+      type: 'file', multiple: true, accept: 'image/*,video/*,audio/*', 
+      onchange: () => {
+        limpiarMiniaturas();
+        for (const f of entradaArchivos.files) {
+          if (f.type.startsWith('image/')) {
+            const u = URL.createObjectURL(f);
+            urls.push(u);
+            miniaturas.append(el('img', { src: u, alt: f.name }));
+          } else {
+            miniaturas.append(el('span', { clase: 'evento-preparar-archivo' }, f.name));
+          }
+        }
+      },
+    });
+    const guardando = el('h2', { clase: 'titulo-parte' }, 'Ya guardado');
+    const porSubir = el('h2', { clase: 'titulo-parte' }, 'Por subir');
+    const botonFinalizar = el('button', { clase: 'boton boton-principal', type: 'button', onclick: () => finalizar() }, 'Finalizar');
+
+    function pintarGuardados() {
+      guardando.hidden = !guardados.length;
+      listaGuardados.replaceChildren(...guardados.map((m) => el('li', { clase: 'fila evento-preparar-guardado' },
+        el('span', { clase: 'fila-cuerpo' },
+          el('span', { clase: 'fila-titulo' }, m.titulo || fechaLarga(m.fecha)),
+          el('span', { clase: 'fila-detalle' }, detalle(m, m.medios?.length || 0))),
+        el('button', { clase: 'boton-texto boton-peligro', type: 'button', onclick: () => borrar(m) }, 'Borrar'))));
+    }
+    function pintarPendientes() {
+      porSubir.hidden = !pendientes.length;
+      botonFinalizar.hidden = !pendientes.length;
+      listaPendientes.replaceChildren(...pendientes.map((p) => el('li', { clase: 'fila evento-preparar-pendiente' },
+        el('span', { clase: 'fila-cuerpo' },
+          el('span', { clase: 'fila-titulo' }, p.titulo || fechaLarga(p.fecha)),
+          el('span', { clase: 'fila-detalle' }, detalle(p, p.archivos.length))),
+        el('button', {
+          clase: 'boton-texto', type: 'button', disabled: subiendo,
+          onclick: () => { pendientes.splice(pendientes.indexOf(p), 1); pintarPendientes(); },
+        }, 'Quitar'))));
+    }
+    async function recargar() {
+      guardados = await listarMomentos(nube, pareja);
+      pintarGuardados();
+    }
+    async function borrar(m) {
+      if (subiendo || !confirmar('¿Borrar este momento y sus archivos?')) return;
+      try {
+        await borrarMomento(nube, pareja, m);
+        await recargar();
+      } catch {
+        aviso.textContent = 'No se pudo borrar. Revisa la conexión.';
+      }
+    }
+    function continuar() {
+      if (!entradaFecha.value) { aviso.textContent = 'Pon la fecha de ese día.'; return; }
+      if (!entradaArchivos.files.length) { aviso.textContent = 'Elige al menos un archivo.'; return; }
+      pendientes.push({
+        fecha: entradaFecha.value,
+        titulo: entradaTitulo.value.trim().slice(0, MAX_TITULO),
+        nota: entradaNota.value.trim().slice(0, MAX_NOTA),
+        archivos: [...entradaArchivos.files],
+      });
+      entradaFecha.value = '';
+      entradaTitulo.value = '';
+      entradaNota.value = '';
+      entradaArchivos.value = '';
+      limpiarMiniaturas();
+      aviso.textContent = 'Listo. Agrega otro día o toca Finalizar.';
+      pintarPendientes();
+    }
+    async function finalizar() {
+      if (subiendo || !pendientes.length) return;
+      subiendo = true;
+      botonFinalizar.disabled = true;
+      pintarPendientes();
+      const total = pendientes.reduce((s, p) => s + p.archivos.length, 0);
+      let antes = 0;
+      const rechazados = [];
+      let orden = guardados.reduce((mx, m) => Math.max(mx, m.orden ?? -1), -1) + 1;
+      aviso.textContent = `Subiendo 0 de ${total} archivos…`;
+      try {
+        while (pendientes.length) {
+          const p = pendientes[0];
+          const res = await subirMomento(nube, pareja, p, {
+            orden,
+            alProgreso: (h) => { aviso.textContent = `Subiendo ${antes + h} de ${total} archivos…`; },
+          });
+          rechazados.push(...res.rechazados);
+          antes += p.archivos.length;
+          orden += 1;
+          pendientes.shift();
+          pintarPendientes();
+        }
+        await recargar();
+        aviso.textContent = rechazados.length
+          ? `Se subió todo menos: ${rechazados.join(', ')} (más de 20 MB o tipo no admitido).`
+          : 'Todo quedó guardado.';
+      } catch {
+        aviso.textContent = 'No se pudo subir. Revisa la conexión y toca Finalizar otra vez.';
+      } finally {
+        subiendo = false;
+        botonFinalizar.disabled = false;
+        pintarPendientes();
+      }
+    }
+
+    const alSalir = (e) => { if (pendientes.length) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', alSalir);
+    window.addEventListener('hashchange', () => window.removeEventListener('beforeunload', alSalir), { once: true });
+
+    zona.replaceChildren(el('div', { clase: 'evento-preparar' },
+      el('h1', { clase: 'titulo-pantalla' }, 'Preparar evento'),
+      guardando, listaGuardados,
+      el('h2', { clase: 'titulo-parte' }, 'Agregar un día'),
+      el('div', { clase: 'evento-preparar-form' },
+        el('label', { clase: 'campo' }, 'Fecha', entradaFecha),
+        el('label', { clase: 'campo' }, 'Título', entradaTitulo),
+        el('label', { clase: 'campo' }, 'Nota', entradaNota),
+        el('label', { clase: 'campo' }, 'Fotos, videos o audios', entradaArchivos),
+        miniaturas,
+        el('button', { clase: 'boton', type: 'button', onclick: continuar }, 'Continuar')),
+      aviso,
+      porSubir, listaPendientes, botonFinalizar));
+    pintarPendientes();
+    try { await recargar(); } catch { aviso.textContent = 'No se pudo leer lo guardado. Revisa la conexión.'; }
+  }
+
+  return { preparar };
+}
