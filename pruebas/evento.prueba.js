@@ -67,3 +67,18 @@ prueba('evento: si el autor es la otra persona, el enlace de Ajustes se quita', 
   igual(mio.isConnected, true);
   mio.remove();
 });
+
+prueba('evento: desde la apertura la tarjeta lleva a #/evento y dice «Toca para abrir»; antes no lleva a ningún lado', async () => {
+  const antes = tarjetaEvento({ ahora: () => bogota('2026-12-08T17:00:00') });
+  igual(antes.getAttribute('href'), null);
+  const despues = tarjetaEvento({ ahora: () => bogota('2026-12-08T18:05:00') });
+  igual(despues.getAttribute('href'), '#/evento');
+  igual(despues.querySelector('.evento-detalle').textContent, 'Toca para abrir');
+  let ahora = bogota('2026-12-08T17:59:59');
+  const viva = tarjetaEvento({ ahora: () => ahora, cada: 10 });
+  document.body.append(viva);
+  ahora = bogota('2026-12-08T18:00:01');
+  await new Promise((r) => setTimeout(r, 60));
+  igual(viva.getAttribute('href'), '#/evento');
+  viva.remove();
+});

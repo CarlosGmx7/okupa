@@ -1,6 +1,7 @@
 // Pantallas de la «Cápsula del tiempo»: la lista de cartas, escribir una y leerla cuando abre.
 import { el } from '../../nucleo/ui.js';
 import { exigirPareja } from '../../nucleo/pantallas-pareja.js';
+import { APERTURA_EVENTO_MS } from '../../nucleo/evento.js';
 import { proximas, sumarDias, miles, fechaLegible } from '../fechas/calendario.js';
 import { leerCopia as leerCopiaFechas } from '../fechas/datos.js';
 import { MAX_TEXTO, MAX_DIAS, diasHasta, estaAbierta } from './logica.js';
@@ -17,7 +18,7 @@ const esPermiso = (e) => ['permiso', 'permiso-denegado', 'permission-denied'].in
 const cuandoAbre =(n) => (n === 1 ? 'mañana' : `en ${n} días`);
 
 // Línea corta para la tarjeta «Jugar juntos» del inicio (se pinta sin internet).
-export function crearPantallasCapsula({ hoy = hoyLocal } = {}) {
+export function crearPantallasCapsula({ hoy = hoyLocal, ahora = Date.now } = {}) {
   // Trae las cartas de la nube (y renueva la copia); sin conexión usa la copia del celular.
   async function cargarCartas(ctx, r) {
     try {
@@ -60,6 +61,13 @@ export function crearPantallasCapsula({ hoy = hoyLocal } = {}) {
     // Dentro de un el(): los null se omiten (replaceChildren nativo los escribiría como «null»).
     zona.replaceChildren(el('div', {},
       el('h1', { clase: 'titulo-pantalla' }, 'Cápsula del tiempo'),
+      ahora() >= APERTURA_EVENTO_MS
+        ? el('ul', { clase: 'lista' }, el('li', {}, el('a', { clase: 'fila fila-fecha fila-carta capsula-evento', href: '#/evento' },
+          el('span', { clase: 'fila-cuerpo' },
+            el('span', { clase: 'fila-titulo' }, 'Nuestro evento especial'),
+            el('span', { clase: 'fila-detalle' }, '8 de diciembre de 2026')),
+          el('span', { clase: 'fila-marca' }, 'Abrir'))))
+        : null,
       paraTi.length ? el('h2', { clase: 'titulo-parte' }, 'Para ti') : null,
       paraTi.length ? el('ul', { clase: 'lista' }, paraTi.map(filaPara)) : null,
       mias.length ? el('h2', { clase: 'titulo-parte' }, 'Las que escribiste') : null,

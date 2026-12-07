@@ -253,3 +253,18 @@ prueba('capsula: módulo y rutas', async () => {
   await capsula.precalentar(undefined);
   await capsula.precalentar({ almacen: almacenEnMemoria(), nube: async () => { throw new Error('x'); } });
 });
+
+prueba('capsula: desde la apertura del evento hay una fila «Nuestro evento especial» que lleva a #/evento', async () => {
+  const { APERTURA_EVENTO_MS } = await import('../js/nucleo/evento.js');
+  const { a } = await dosCelulares();
+  for (const [ahora, esperada] of [[APERTURA_EVENTO_MS - 1000, false], [APERTURA_EVENTO_MS + 1000, true]]) {
+    const pantallas = crearPantallasCapsula({ hoy: () => HOY, ahora: () => ahora });
+    const div = document.createElement('div');
+    await pantallas.lista(div, {}, a.ctx);
+    await hasta(() => textoDe(div).includes('Cápsula del tiempo'));
+    const fila = div.querySelector('a[href="#/evento"]');
+    igual(Boolean(fila), esperada);
+    if (fila) verdadero(fila.textContent.includes('Nuestro evento especial'));
+  }
+  salir();
+});

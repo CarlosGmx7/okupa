@@ -19,7 +19,7 @@ function faltan(ms) {
 
 // Lo que dice la tarjeta en el momento `ahoraMs`.
 export function estadoEvento(ahoraMs, aperturaMs = APERTURA_EVENTO_MS, diaApertura = DIA_APERTURA) {
-  if (ahoraMs >= aperturaMs) return { abierto: true, detalle: 'Abriendo muy pronto…' };
+  if (ahoraMs >= aperturaMs) return { abierto: true, detalle: 'Toca para abrir' };
   const hoy = diaEnColombia(ahoraMs);
   if (hoy === diaApertura) return { abierto: false, detalle: `Hoy ${HORA}`, cuenta: faltan(aperturaMs - ahoraMs) };
   if (hoy === diaAntes(diaApertura)) return { abierto: false, detalle: `Disponible mañana ${HORA}` };
@@ -34,7 +34,7 @@ export function tarjetaEvento({ ahora = Date.now, cada = 30000 } = {}) {
   if (eventoVencido(ahora())) return null;
   const detalle = el('span', { clase: 'evento-detalle' });
   const cuenta = el('span', { clase: 'evento-cuenta' });
-  const tarjeta = el('div', { clase: 'evento-especial', role: 'status' },
+  const tarjeta = el('a', { clase: 'evento-especial', role: 'status' },
     el('span', { clase: 'evento-vela', 'aria-hidden': 'true' }, el('span', { clase: 'evento-llama' })),
     el('span', { clase: 'evento-cuerpo' },
       el('span', { clase: 'evento-titulo' }, 'Evento especial'),
@@ -44,6 +44,8 @@ export function tarjetaEvento({ ahora = Date.now, cada = 30000 } = {}) {
     if (eventoVencido(ahora())) { tarjeta.remove(); return; }
     const e = estadoEvento(ahora());
     detalle.textContent = e.detalle;
+    // Desde la apertura la tarjeta lleva al evento; antes no lleva a ningún lado.
+    if (e.abierto) { tarjeta.setAttribute('href', '#/evento'); tarjeta.removeAttribute('role'); }
     cuenta.textContent = e.cuenta || '';
   };
   pintar();

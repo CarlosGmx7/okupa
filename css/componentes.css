@@ -1252,7 +1252,7 @@ ul.chips { padding: 0; margin: 0; list-style: none; }
 
 /* Evento especial (inicio): tarjeta grande con una velita encendida. */
 .evento-especial {
-  display: flex; align-items: center; gap: 1rem;
+  display: flex; align-items: center; gap: 1rem; color: inherit; text-decoration: none;
   margin-top: 1.125rem; padding: 1.25rem 1.125rem;
   border-radius: var(--radio-chico);
   border: 1px solid var(--dorado);
