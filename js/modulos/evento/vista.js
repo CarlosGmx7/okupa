@@ -127,6 +127,7 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
     const recorrido = el('div', { clase: 'evento-vista-camino' });
     const final_ = el('div', { clase: 'evento-vista-final' });
     let cartaAbierta = !!respuesta;
+    let repitiendo = false; // recorrer otra vez desde el inicio (también si ya dijo que sí)
     let recienAbierto = -1; // el momento que se acaba de cerrar (para animarlo)
     const lento = () => !movimientoReducido();
     // Sube o baja el volumen de la música poco a poco.
@@ -213,9 +214,9 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
         return;
       }
       // La carta se escribe palabra por palabra, despacio, para leerla juntos.
-      const PAUSA = 0.32;
+      const PAUSA = 0.14;
       let n = 0;
-      const animar = !respuesta;
+      const animar = !respuesta || repitiendo;
       const parrafos = (final?.carta || CARTA_NEUTRA).split(/\n+/).filter(Boolean).map((t) => el('p', {},
         ...t.split(/\s+/).filter(Boolean).flatMap((w) => {
           const span = el('span', { clase: animar ? 'evento-vista-palabra' : 'evento-vista-palabra fija' }, w);
@@ -226,8 +227,11 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
       const carta = el('div', { clase: 'evento-vista-carta' }, gato('evento-gato evento-vista-carta-gato'), ...parrafos);
       if (respuesta) {
         const ms = msDe(respuesta.en);
-        carta.append(el('p', { clase: 'evento-vista-dijo' }, Number.isFinite(ms) ? `Dijo que sí el ${fechaDeMs(ms)} ❤` : 'Dijo que sí ❤'));
+        const dijo = el('p', { clase: 'evento-vista-dijo' }, Number.isFinite(ms) ? `Dijo que sí el ${fechaDeMs(ms)} ❤` : 'Dijo que sí ❤');
+        dijo.style.setProperty('--tras', `${finEscritura}s`); // aparece cuando termina de escribirse la carta
+        carta.append(dijo);
         final_.replaceChildren(carta);
+        setTimeout(() => volumen(1), finEscritura * 1000);
         return;
       }
       const frase = el('p', { clase: 'evento-vista-frase-no', role: 'status', 'aria-live': 'polite' });
@@ -369,7 +373,13 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
     }
 
     // Portada.
-    const empezar = () => {
+    const empezar = ({ desdeInicio = false } = {}) => {
+      if (desdeInicio) {
+        repitiendo = true;
+        abiertos = 0;
+        cartaAbierta = false;
+        try { ctx.almacen?.escribir?.(CLAVE_AVANCE, 0); } catch { /* solo en memoria */ }
+      }
       musicaActiva = true;
       sonar();
       zona.replaceChildren(el('div', { clase: 'evento-vista' },
@@ -387,7 +397,12 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
       fondoFlotante(),
       gato('evento-gato evento-vista-portada-gato'),
       el('p', { clase: 'evento-vista-portada-texto' }, 'Algo especial para ti'),
-      el('button', { clase: 'boton boton-principal boton-grande', type: 'button', onclick: empezar }, 'Toca para empezar')));
+      // Si ya se vio algo (en este celular) o ya respondió, se puede repetir desde el inicio o verlo todo abierto.
+      abiertos > 0
+        ? el('div', { clase: 'evento-vista-portada-opciones' },
+          el('button', { clase: 'boton boton-principal boton-grande', type: 'button', onclick: () => empezar({ desdeInicio: true }) }, 'Recorrer desde el inicio'),
+          el('button', { clase: 'boton', type: 'button', onclick: () => empezar() }, 'Ver todo desbloqueado'))
+        : el('button', { clase: 'boton boton-principal boton-grande', type: 'button', onclick: () => empezar() }, 'Toca para empezar')));
 
     // Al salir: se apaga la música y se sueltan los archivos.
     window.addEventListener('hashchange', () => {

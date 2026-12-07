@@ -1565,3 +1565,6 @@ ul.chips { padding: 0; margin: 0; list-style: none; }
 .evento-vista-camino, .evento-vista-cabecera { transition: opacity 2.4s ease, filter 2.4s ease; }
 .evento-vista-oscuro .evento-vista-camino, .evento-vista-oscuro .evento-vista-cabecera { opacity: .3; filter: blur(1px); }
 .evento-vista.evento-vista-oscuro { padding-bottom: 45vh; }
+.evento-vista-dijo { animation: evento-botones .7s var(--resorte) var(--tras, 0s) both; }
+.evento-vista-portada-opciones { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+@media (prefers-reduced-motion: reduce) { .evento-vista-dijo { animation: none !important; } }

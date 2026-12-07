@@ -38,9 +38,9 @@ async function abrir(cel, { ahora = DESPUES, reproducir = () => Promise.resolve(
   return div;
 }
 const momentos = (div) => [...div.querySelectorAll('.evento-vista-momento')];
-async function empezar(div) {
-  await hasta(() => boton(div, 'Toca para empezar'));
-  boton(div, 'Toca para empezar').click();
+async function empezar(div, texto = 'Toca para empezar') {
+  await hasta(() => boton(div, texto));
+  boton(div, texto).click();
   await hasta(() => momentos(div).length > 0);
 }
 async function recorrer(div) {
@@ -131,7 +131,7 @@ prueba('evento vista: con respuesta guardada todo está abierto y dice que dijo 
   const { b } = await escenario();
   await responderSi(b.nube, b.pareja);
   const div = await abrir(b);
-  await empezar(div);
+  await empezar(div, 'Ver todo desbloqueado');
   igual(momentos(div).map((m) => m.dataset.estado), ['abierto', 'abierto', 'abierto']);
   await hasta(() => textoDe(div).includes('Dijo que sí el'));
   igual(boton(div, 'No'), undefined);
@@ -162,7 +162,7 @@ prueba('evento vista: el botón atrás cierra la escena (sin salir) y el avance 
   limpiar(div);
   window.dispatchEvent(new HashChangeEvent('hashchange'));
   div = await abrir(b);
-  await empezar(div);
+  await empezar(div, 'Ver todo desbloqueado');
   igual(momentos(div).map((m) => m.dataset.estado), ['abierto', 'siguiente', 'bloqueado']);
   limpiar(div);
   window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -222,5 +222,44 @@ prueba('evento vista: al cerrar la escena, la polaroid se revela', async () => {
   await hasta(() => momentos(div)[0].dataset.estado === 'abierto');
   verdadero(momentos(div)[0].classList.contains('revelando'));
   igual(momentos(div)[1].classList.contains('revelando'), false);
+  limpiar(div);
+});
+
+prueba('evento vista: con avance guardado se puede recorrer desde el inicio otra vez', async () => {
+  const { b } = await escenario();
+  b.almacen.escribir(`okupa:evento:abiertos:${b.pareja.codigo}`, 2);
+  const div = await abrir(b);
+  await hasta(() => boton(div, 'Ver todo desbloqueado'));
+  igual(boton(div, 'Toca para empezar'), undefined);
+  await empezar(div, 'Recorrer desde el inicio');
+  igual(momentos(div).map((m) => m.dataset.estado), ['siguiente', 'bloqueado', 'bloqueado']);
+  limpiar(div);
+});
+
+prueba('evento vista: si ya dijo que sí, repetir recorre todo y la carta termina con «Dijo que sí» sin preguntar', async () => {
+  const { b } = await escenario({ momentos: 2 });
+  await responderSi(b.nube, b.pareja);
+  const div = await abrir(b);
+  await empezar(div, 'Recorrer desde el inicio');
+  igual(momentos(div).map((m) => m.dataset.estado), ['siguiente', 'bloqueado']);
+  await recorrer(div);
+  await hasta(() => div.querySelector('.evento-vista-sobre'));
+  div.querySelector('.evento-vista-sobre').click();
+  await hasta(() => textoDe(div).includes('Dijo que sí el'));
+  verdadero(div.querySelector('.evento-vista-palabra:not(.fija)'), 'la carta se vuelve a escribir');
+  igual(boton(div, 'No'), undefined);
+  limpiar(div);
+});
+
+prueba('evento vista: la carta escribe una palabra cada 0,14 s', async () => {
+  const { b } = await escenario({ final: { carta: 'a b c', textoNo: 'x' }, momentos: 1 });
+  const div = await abrir(b);
+  await empezar(div);
+  await recorrer(div);
+  await hasta(() => div.querySelector('.evento-vista-sobre'));
+  div.querySelector('.evento-vista-sobre').click();
+  await hasta(() => div.querySelectorAll('.evento-vista-palabra').length === 3);
+  const d = [...div.querySelectorAll('.evento-vista-palabra')].map((p) => parseFloat(p.style.animationDelay));
+  igual(Math.round((d[1] - d[0]) * 100), 14);
   limpiar(div);
 });
