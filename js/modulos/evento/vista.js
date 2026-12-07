@@ -88,20 +88,29 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
 
     // Música de fondo.
     let audio = null;
+    let salio = false;
     let musicaActiva = false;
     let pausadaPorEscena = false;
     const botonMusica = el('button', {
       clase: 'evento-vista-musica', type: 'button', 'aria-label': 'Silenciar música', hidden: true,
       onclick: () => {
         if (!audio) return;
+        // Si el celular no dejó arrancar la música con la portada, este toque la arranca.
+        if (audio.paused && !pausadaPorEscena) {
+          audio.muted = false;
+          botonMusica.textContent = '♪';
+          Promise.resolve().then(() => reproducir(audio)).catch(() => {});
+          return;
+        }
         audio.muted = !audio.muted;
         botonMusica.textContent = audio.muted ? '♪̸' : '♪';
         botonMusica.setAttribute('aria-label', audio.muted ? 'Activar música' : 'Silenciar música');
       },
     }, '♪');
-    const sonar = () => { if (audio && musicaActiva && !pausadaPorEscena) Promise.resolve().then(() => reproducir(audio)).catch(() => {}); };
+    const sonar = () => { if (audio && musicaActiva && !pausadaPorEscena && !salio) Promise.resolve().then(() => reproducir(audio)).catch(() => {}); };
     if (final?.cancion) {
       blobUrl(final.cancion).then((u) => {
+        if (salio) return;
         audio = el('audio', { src: u, loop: true, preload: 'auto' });
         botonMusica.hidden = false;
         sonar();
@@ -111,7 +120,10 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
     const seguirMusica = () => { pausadaPorEscena = false; sonar(); };
 
     const primera = momentos[0]?.fecha;
-    let abiertos = respuesta ? momentos.length : 0;
+    // El avance se guarda en el celular: si se sale sin querer (botón atrás), al volver sigue donde iba.
+    const CLAVE_AVANCE = `okupa:evento:abiertos:${pareja.codigo}`;
+    const guardado = Number(ctx.almacen?.leer?.(CLAVE_AVANCE, 0)) || 0;
+    let abiertos = respuesta ? momentos.length : Math.min(guardado, momentos.length);
     const recorrido = el('div', { clase: 'evento-vista-camino' });
     const final_ = el('div', { clase: 'evento-vista-final' });
     let cartaAbierta = !!respuesta;
@@ -238,12 +250,17 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
         x0 = null;
         if (Math.abs(dx) > 40) mover(dx < 0 ? 1 : -1);
       });
-      const cerrar = () => {
+      // El botón atrás del celular cierra la escena en vez de salir del evento.
+      const alAtras = () => cerrar(true);
+      const cerrar = (desdeAtras = false) => {
+        window.removeEventListener('popstate', alAtras);
+        if (!desdeAtras && history.state?.eventoEscena) history.back();
         escena.querySelectorAll('video, audio').forEach((v) => v.pause());
         escena.remove();
         seguirMusica();
         if (i === abiertos) {
           abiertos += 1;
+          try { ctx.almacen?.escribir?.(CLAVE_AVANCE, abiertos); } catch { /* sin almacenamiento: solo en memoria */ }
           pintarRecorrido();
           const siguiente = recorrido.querySelector('[data-estado="siguiente"]') || final_;
           siguiente.scrollIntoView?.({ behavior: movimientoReducido() ? 'auto' : 'smooth', block: 'center' });
@@ -253,7 +270,7 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
         el('div', { clase: 'evento-vista-escena-cabeza' },
           el('span', { clase: 'evento-vista-mes' }, `Mes ${primera ? mesDe(m.fecha, primera) : 1}`),
           el('span', { clase: 'evento-vista-fecha' }, fechaLarga(m.fecha)),
-          el('button', { clase: 'boton-texto evento-vista-cerrar', type: 'button', onclick: cerrar }, 'Cerrar')),
+          el('button', { clase: 'boton-texto evento-vista-cerrar', type: 'button', onclick: () => cerrar() }, 'Cerrar')),
         m.titulo ? el('h2', { clase: 'evento-vista-escena-titulo' }, m.titulo) : '',
         el('div', { clase: 'evento-vista-visor' },
           medios.length > 1 ? el('button', { clase: 'evento-vista-flecha', type: 'button', 'aria-label': 'Anterior', onclick: () => mover(-1) }, '‹') : '',
@@ -262,6 +279,8 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
         contador,
         m.nota ? el('p', { clase: 'evento-vista-nota' }, m.nota) : '');
       document.body.append(escena);
+      try { history.pushState({ eventoEscena: true }, ''); } catch { /* sin historial */ }
+      window.addEventListener('popstate', alAtras);
       mostrar();
       precargar(momentos[i + 1]);
     }
@@ -289,6 +308,7 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
 
     // Al salir: se apaga la música y se sueltan los archivos.
     window.addEventListener('hashchange', () => {
+      salio = true;
       audio?.pause();
       document.querySelectorAll('.evento-vista-escena, .evento-vista-fiesta').forEach((n) => n.remove());
       for (const p of urls.values()) p.then((u) => URL.revokeObjectURL(u)).catch(() => {});

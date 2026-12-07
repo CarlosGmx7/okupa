@@ -149,3 +149,50 @@ prueba('evento vista: un momento sin archivos y un final sin carta no rompen el 
   verdadero(boton(div, 'Sí') && boton(div, 'No'));
   limpiar(div);
 });
+
+prueba('evento vista: el botón atrás cierra la escena (sin salir) y el avance se guarda al volver a entrar', async () => {
+  const { b } = await escenario();
+  let div = await abrir(b);
+  await empezar(div);
+  momentos(div)[0].click();
+  await hasta(() => document.querySelector('.evento-vista-escena'));
+  window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+  await hasta(() => !document.querySelector('.evento-vista-escena'));
+  await hasta(() => momentos(div)[1]?.dataset.estado === 'siguiente');
+  limpiar(div);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  div = await abrir(b);
+  await empezar(div);
+  igual(momentos(div).map((m) => m.dataset.estado), ['abierto', 'siguiente', 'bloqueado']);
+  limpiar(div);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+});
+
+prueba('evento vista: si sale antes de que baje la canción, la canción no suena después', async () => {
+  const { b } = await escenario({ final: { carta: 'c', textoNo: 'n', cancion: new File([new Uint8Array([7])], 'c.mp3', { type: 'audio/mpeg' }) } });
+  const sonadas = [];
+  const lenta = new Proxy(b.nube, { get: (t, k) => (k === 'leer' ? async (ruta, ...r) => {
+    if (ruta.includes('evento_partes')) await new Promise((res) => setTimeout(res, 150));
+    return t.leer(ruta, ...r);
+  } : t[k]) });
+  const div = await abrir({ ...b, nube: lenta }, { reproducir: (audio) => { sonadas.push(audio); return Promise.resolve(); } });
+  await empezar(div);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  await new Promise((res) => setTimeout(res, 400));
+  igual(sonadas.length, 0);
+  limpiar(div);
+});
+
+prueba('evento vista: si el celular no dejó sonar la música, el botón ♪ la arranca', async () => {
+  const { b } = await escenario({ final: { carta: 'c', textoNo: 'n', cancion: new File([new Uint8Array([7])], 'c.mp3', { type: 'audio/mpeg' }) } });
+  const sonadas = [];
+  const div = await abrir(b, { reproducir: (audio) => { sonadas.push(audio); return Promise.reject(new Error('bloqueado')); } });
+  await empezar(div);
+  await hasta(() => sonadas.length === 1);
+  const musica = div.querySelector('.evento-vista-musica');
+  await hasta(() => !musica.hidden);
+  musica.click();
+  await hasta(() => sonadas.length === 2);
+  limpiar(div);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+});
