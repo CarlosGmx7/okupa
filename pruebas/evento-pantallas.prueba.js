@@ -134,3 +134,21 @@ prueba('evento: modulos.json tiene evento y no tiene acceso en el inicio', async
   igual(evento.tarjetasInicio, undefined);
   igual(typeof evento.rutas.preparar, 'function');
 });
+
+prueba('evento pantalla: con pendientes, «← Inicio» pregunta y si dices que no se queda', async () => {
+  const preguntas = [];
+  const { a, pantallas } = await dosCelulares({ confirmar: (t) => { preguntas.push(t); return false; } });
+  const div = await abrir(a, pantallas);
+  const volver = div.querySelector('a.volver');
+  const ev1 = new MouseEvent('click', { cancelable: true, bubbles: true });
+  volver.dispatchEvent(ev1);
+  igual(ev1.defaultPrevented, false); // sin pendientes no pregunta
+  llenar(div, { fecha: '2025-07-20' });
+  elegir(div, [video()]);
+  boton(div, 'Continuar').click();
+  const ev2 = new MouseEvent('click', { cancelable: true, bubbles: true });
+  volver.dispatchEvent(ev2);
+  igual(ev2.defaultPrevented, true);
+  igual(preguntas.length, 1);
+  div.remove();
+});

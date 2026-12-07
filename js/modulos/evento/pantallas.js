@@ -17,7 +17,14 @@ const detalle = (m, n) => (m.titulo ? `${fechaLarga(m.fecha)} · ${cuantos(n)}` 
 export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = {}) {
   async function preparar(contenedor, _params, ctx) {
     const zona = el('div');
-    contenedor.append(el('a', { clase: 'volver', href: '#/' }, '← Inicio'), zona);
+    let pendientesAlSalir = () => 0;
+    const volver = el('a', {
+      clase: 'volver', href: '#/',
+      onclick: (e) => {
+        if (pendientesAlSalir() && !confirmar('Hay días sin subir. ¿Salir de todas formas? Se perderán.')) e.preventDefault();
+      },
+    }, '← Inicio');
+    contenedor.append(volver, zona);
     const r = await exigirPareja(zona, ctx);
     if (!r) return;
     const { nube, pareja } = r;
@@ -35,6 +42,7 @@ export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = 
 
     let guardados = [];
     const pendientes = [];
+    pendientesAlSalir = () => pendientes.length;
     let subiendo = false;
 
     const listaGuardados = el('ul', { clase: 'lista evento-preparar-guardados' });
@@ -128,8 +136,10 @@ export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = 
       try {
         while (pendientes.length) {
           const p = pendientes[0];
+          p.hechos ??= [];
           const res = await subirMomento(nube, pareja, p, {
             orden,
+            hechos: p.hechos,
             alProgreso: (h) => { aviso.textContent = `Subiendo ${antes + h} de ${total} archivos…`; },
           });
           rechazados.push(...res.rechazados);
@@ -142,8 +152,9 @@ export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = 
         aviso.textContent = rechazados.length
           ? `Se subió todo menos: ${rechazados.join(', ')} (más de 20 MB o tipo no admitido).`
           : 'Todo quedó guardado.';
-      } catch {
-        aviso.textContent = 'No se pudo subir. Revisa la conexión y toca Finalizar otra vez.';
+      } catch (e) {
+        const cual = e?.archivo ? ` «${e.archivo}»` : '';
+        aviso.textContent = `No se pudo subir${cual}. Revisa la conexión y toca Finalizar otra vez.`;
       } finally {
         subiendo = false;
         botonFinalizar.disabled = false;

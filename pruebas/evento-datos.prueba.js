@@ -87,3 +87,40 @@ prueba('evento: borrarMomento quita el momento y sus partes', async () => {
   igual(await listarMomentos(a, parejaA), []);
   igual(await a.listar(`parejas/${codigo}/evento_partes`), []);
 });
+
+prueba('evento: si la nube no responde, subirMomento falla a tiempo y dice qué archivo', async () => {
+  const { a, parejaA } = await dosCelulares();
+  await asegurarAutor(a, parejaA);
+  const colgada = new Proxy(a, { get: (t, k) => (k === 'escribir' ? () => new Promise(() => {}) : t[k]) });
+  let error = null;
+  try {
+    await subirMomento(colgada, parejaA, { fecha: '2025-07-20', archivos: [archivo([1], 'video/mp4', 'v.mp4')] }, { limiteMs: 30 });
+  } catch (e) { error = e; }
+  verdadero(error, 'debía fallar');
+  igual(error.archivo, 'v.mp4');
+});
+
+prueba('evento: al reintentar un momento no se vuelven a subir los archivos que ya estaban', async () => {
+  const { a, parejaA } = await dosCelulares();
+  await asegurarAutor(a, parejaA);
+  let escrituras = 0;
+  let fallar = true;
+  const conFalla = new Proxy(a, { get: (t, k) => (k === 'escribir' ? (ruta, ...r) => {
+    if (fallar && ruta.includes('evento_partes') && escrituras >= 1) return Promise.reject(new Error('red'));
+    escrituras += 1;
+    return t.escribir(ruta, ...r);
+  } : t[k]) });
+  const hechos = [];
+  const momento = { fecha: '2025-07-20', archivos: [archivo([1], 'video/mp4', 'uno.mp4'), archivo([2], 'video/mp4', 'dos.mp4')] };
+  let error = null;
+  try { await subirMomento(conFalla, parejaA, momento, { hechos }); } catch (e) { error = e; }
+  igual(error?.archivo, 'dos.mp4');
+  igual(hechos.filter(Boolean).length, 1);
+  fallar = false;
+  escrituras = 0;
+  await subirMomento(conFalla, parejaA, momento, { hechos });
+  igual(escrituras, 2); // solo la parte de «dos» y el momento
+  const [m] = await listarMomentos(a, parejaA);
+  igual(m.medios.length, 2);
+  igual(await bytesDe(await leerMedio(a, parejaA, m.medios[0])), [1]);
+});

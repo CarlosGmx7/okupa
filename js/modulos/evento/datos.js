@@ -69,32 +69,54 @@ export async function asegurarAutor(nube, pareja) {
   return pareja.lugar;
 }
 
+const LIMITE_ESCRITURA_MS = 60000;
+
+// Firestore no rechaza una escritura sin internet: la deja en cola. Aquí se corta a tiempo para poder avisar.
+function aTiempo(promesa, ms) {
+  let reloj;
+  const corte = new Promise((_, rechazar) => { reloj = setTimeout(() => rechazar(new Error('sin respuesta de la nube')), ms); });
+  return Promise.race([promesa, corte]).finally(() => clearTimeout(reloj));
+}
+
 // Sube los archivos de un momento (partes primero) y al final el momento. Los que pasan del tope no se suben.
-export async function subirMomento(nube, pareja, { fecha, titulo = '', nota = '', archivos = [] }, { orden = 0, alProgreso = () => {} } = {}) {
-  const rechazados = [];
-  const medios = [];
+// `hechos` (un arreglo por momento) recuerda qué archivos ya quedaron: al reintentar no se vuelven a subir.
+// Si algo falla, el error lleva `archivo` con el nombre del que no se pudo subir.
+export async function subirMomento(nube, pareja, { fecha, titulo = '', nota = '', archivos = [] },
+  { orden = 0, alProgreso = () => {}, hechos = [], limiteMs = LIMITE_ESCRITURA_MS } = {}) {
+  const escribir = (ruta, datos) => aTiempo(nube.escribir(ruta, datos), limiteMs);
   const total = archivos.length;
-  let hechos = 0;
-  for (const archivo of archivos) {
+  for (let i = 0; i < total; i++) {
+    if (hechos[i]) { alProgreso(i + 1, total); continue; }
+    const archivo = archivos[i];
+    const nombre = archivo.name || 'archivo';
     const tipo = tipoDe(archivo);
-    if (!tipo || archivo.size > TOPE_ARCHIVO) {
-      rechazados.push(archivo.name || 'archivo');
-    } else {
-      const blob = tipo === 'foto' ? await achicarFoto(archivo) : archivo;
-      if (blob.size > TOPE_ARCHIVO) {
-        rechazados.push(archivo.name || 'archivo');
+    try {
+      if (!tipo || archivo.size > TOPE_ARCHIVO) {
+        hechos[i] = { rechazado: nombre };
       } else {
-        const id = nuevoId();
-        const partes = partirBase64(await aBase64(blob));
-        for (let n = 0; n < partes.length; n++) await nube.escribir(`${rutaPartes(pareja)}/${id}_${n}`, { datos: partes[n] });
-        medios.push({ id, tipo, mime: blob.type || archivo.type, partes: partes.length });
+        const blob = tipo === 'foto' ? await achicarFoto(archivo) : archivo;
+        if (blob.size > TOPE_ARCHIVO) {
+          hechos[i] = { rechazado: nombre };
+        } else {
+          const id = nuevoId();
+          const partes = partirBase64(await aBase64(blob));
+          for (let n = 0; n < partes.length; n++) await escribir(`${rutaPartes(pareja)}/${id}_${n}`, { datos: partes[n] });
+          hechos[i] = { medio: { id, tipo, mime: blob.type || archivo.type, partes: partes.length } };
+        }
       }
+    } catch (e) {
+      throw Object.assign(new Error(`No se pudo subir ${nombre}`), { causa: e, archivo: nombre });
     }
-    hechos += 1;
-    alProgreso(hechos, total);
+    alProgreso(i + 1, total);
   }
+  const medios = hechos.filter((h) => h?.medio).map((h) => h.medio);
+  const rechazados = hechos.filter((h) => h?.rechazado).map((h) => h.rechazado);
   const id = nuevoId();
-  await nube.escribir(`${rutaMomentos(pareja)}/${id}`, { orden, fecha, titulo, nota, medios });
+  try {
+    await escribir(`${rutaMomentos(pareja)}/${id}`, { orden, fecha, titulo, nota, medios });
+  } catch (e) {
+    throw Object.assign(new Error('No se pudo guardar el momento'), { causa: e, archivo: titulo || fecha });
+  }
   return { id, rechazados };
 }
 
