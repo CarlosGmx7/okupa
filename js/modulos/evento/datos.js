@@ -88,12 +88,9 @@ async function subirArchivo(escribir, pareja, blob, tipo, mimeOriginal) {
   return { id, tipo, mime: blob.type || mimeOriginal, partes: partes.length };
 }
 
-// Sube los archivos de un momento (partes primero) y al final el momento. Los que pasan del tope no se suben.
-// `hechos` (un arreglo por momento) recuerda qué archivos ya quedaron: al reintentar no se vuelven a subir.
+// Sube una lista de archivos. `hechos` (un arreglo por lista) recuerda cuáles ya quedaron: al reintentar no se repiten.
 // Si algo falla, el error lleva `archivo` con el nombre del que no se pudo subir.
-export async function subirMomento(nube, pareja, { fecha, titulo = '', nota = '', archivos = [] },
-  { orden = 0, alProgreso = () => {}, hechos = [], limiteMs = LIMITE_ESCRITURA_MS } = {}) {
-  const escribir = (ruta, datos) => aTiempo(nube.escribir(ruta, datos), limiteMs);
+async function subirArchivos(escribir, pareja, archivos, { hechos, alProgreso }) {
   const total = archivos.length;
   for (let i = 0; i < total; i++) {
     if (hechos[i]) { alProgreso(i + 1, total); continue; }
@@ -105,19 +102,26 @@ export async function subirMomento(nube, pareja, { fecha, titulo = '', nota = ''
         hechos[i] = { rechazado: nombre };
       } else {
         const blob = tipo === 'foto' ? await achicarFoto(archivo) : archivo;
-        if (blob.size > TOPE_ARCHIVO) {
-          hechos[i] = { rechazado: nombre };
-        } else {
-          hechos[i] = { medio: await subirArchivo(escribir, pareja, blob, tipo, archivo.type) };
-        }
+        hechos[i] = blob.size > TOPE_ARCHIVO
+          ? { rechazado: nombre }
+          : { medio: await subirArchivo(escribir, pareja, blob, tipo, archivo.type) };
       }
     } catch (e) {
       throw Object.assign(new Error(`No se pudo subir ${nombre}`), { causa: e, archivo: nombre });
     }
     alProgreso(i + 1, total);
   }
-  const medios = hechos.filter((h) => h?.medio).map((h) => h.medio);
-  const rechazados = hechos.filter((h) => h?.rechazado).map((h) => h.rechazado);
+  return {
+    medios: hechos.filter((h) => h?.medio).map((h) => h.medio),
+    rechazados: hechos.filter((h) => h?.rechazado).map((h) => h.rechazado),
+  };
+}
+
+// Sube los archivos de un momento (partes primero) y al final el momento. Los que pasan del tope no se suben.
+export async function subirMomento(nube, pareja, { fecha, titulo = '', nota = '', archivos = [] },
+  { orden = 0, alProgreso = () => {}, hechos = [], limiteMs = LIMITE_ESCRITURA_MS } = {}) {
+  const escribir = (ruta, datos) => aTiempo(nube.escribir(ruta, datos), limiteMs);
+  const { medios, rechazados } = await subirArchivos(escribir, pareja, archivos, { hechos, alProgreso });
   const id = nuevoId();
   try {
     await escribir(`${rutaMomentos(pareja)}/${id}`, { orden, fecha, titulo, nota, medios });
@@ -125,6 +129,28 @@ export async function subirMomento(nube, pareja, { fecha, titulo = '', nota = ''
     throw Object.assign(new Error('No se pudo guardar el momento'), { causa: e, archivo: titulo || fecha });
   }
   return { id, rechazados };
+}
+
+// Edita un momento guardado: textos, archivos nuevos y archivos a quitar. Conserva su id y su orden.
+// Los archivos quitados se borran de la nube solo después de guardar el momento (si eso falla no se pierde nada).
+export async function editarMomento(nube, pareja, momento, { fecha, titulo = '', nota = '', quitar = [], agregar = [] },
+  { alProgreso = () => {}, hechos = [], limiteMs = LIMITE_ESCRITURA_MS } = {}) {
+  const escribir = (ruta, datos) => aTiempo(nube.escribir(ruta, datos), limiteMs);
+  const nuevos = await subirArchivos(escribir, pareja, agregar, { hechos, alProgreso });
+  const quedan = (momento.medios || []).filter((x) => !quitar.includes(x.id));
+  try {
+    await escribir(`${rutaMomentos(pareja)}/${momento.id}`, {
+      orden: momento.orden ?? 0, fecha: fecha || momento.fecha, titulo, nota, medios: [...quedan, ...nuevos.medios],
+    });
+  } catch (e) {
+    throw Object.assign(new Error('No se pudo guardar el momento'), { causa: e, archivo: titulo || fecha });
+  }
+  for (const medio of (momento.medios || []).filter((x) => quitar.includes(x.id))) {
+    try {
+      for (let n = 0; n < medio.partes; n++) await nube.borrar(`${rutaPartes(pareja)}/${medio.id}_${n}`);
+    } catch { /* quedan trozos sueltos sin uso: no afecta lo que se ve */ }
+  }
+  return { rechazados: nuevos.rechazados };
 }
 
 export async function listarMomentos(nube, pareja) {

@@ -1,7 +1,7 @@
 // Pantalla oculta para preparar el evento especial: se carga cada día con sus archivos y al final se sube todo.
 import { el } from '../../nucleo/ui.js';
 import { exigirPareja } from '../../nucleo/pantallas-pareja.js';
-import { asegurarAutor, subirMomento, listarMomentos, borrarMomento, leerFinal, guardarFinal } from './datos.js';
+import { asegurarAutor, subirMomento, listarMomentos, borrarMomento, leerFinal, guardarFinal, editarMomento, leerMedio } from './datos.js';
 
 const MAX_TITULO = 80;
 const MAX_NOTA = 2000;
@@ -73,13 +73,86 @@ export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = 
     const porSubir = el('h2', { clase: 'titulo-parte' }, 'Por subir');
     const botonFinalizar = el('button', { clase: 'boton boton-principal', type: 'button', onclick: () => finalizar() }, 'Finalizar');
 
+    let editando = null; // id del día guardado que se está editando
     function pintarGuardados() {
       guardando.hidden = !guardados.length;
-      listaGuardados.replaceChildren(...guardados.map((m) => el('li', { clase: 'fila evento-preparar-guardado' },
+      listaGuardados.replaceChildren(...guardados.map((m) => (m.id === editando ? editor(m) : el('li', { clase: 'fila evento-preparar-guardado' },
         el('span', { clase: 'fila-cuerpo' },
           el('span', { clase: 'fila-titulo' }, m.titulo || fechaLarga(m.fecha)),
           el('span', { clase: 'fila-detalle' }, detalle(m, m.medios?.length || 0))),
-        el('button', { clase: 'boton-texto boton-peligro', type: 'button', onclick: () => borrar(m) }, 'Borrar'))));
+        el('button', { clase: 'boton-texto', type: 'button', onclick: () => { if (!subiendo) { editando = m.id; pintarGuardados(); } } }, 'Editar'),
+        el('button', { clase: 'boton-texto boton-peligro', type: 'button', onclick: () => borrar(m) }, 'Borrar')))));
+    }
+
+    // Editor de un día ya guardado: textos, quitar archivos sueltos y agregar nuevos.
+    function editor(m) {
+      const quitar = new Set();
+      const hechos = [];
+      const fecha = el('input', { type: 'date', value: m.fecha });
+      const titulo = el('input', { type: 'text', clase: 'evento-preparar-titulo', maxlength: MAX_TITULO, value: m.titulo || '' });
+      const nota = el('textarea', { maxlength: MAX_NOTA, rows: 3 });
+      nota.value = m.nota || '';
+      const etiqueta = { foto: 'Foto', video: 'Video', audio: 'Audio' };
+      const medios = (m.medios || []).map((medio, i) => {
+        const miniatura = el('span', { clase: 'evento-preparar-mini' });
+        if (medio.tipo === 'foto') {
+          leerMedio(nube, pareja, medio).then((b) => {
+            const u = URL.createObjectURL(b);
+            miniatura.replaceChildren(el('img', { src: u, alt: '' }));
+          }).catch(() => {});
+        }
+        const fila = el('li', { clase: 'evento-preparar-medio' }, miniatura,
+          el('span', { clase: 'fila-cuerpo' }, `${etiqueta[medio.tipo] || 'Archivo'} ${i + 1}`));
+        const boton = el('button', {
+          clase: 'boton-texto', type: 'button',
+          onclick: () => {
+            if (quitar.has(medio.id)) { quitar.delete(medio.id); boton.textContent = 'Quitar'; fila.classList.remove('quitado'); }
+            else { quitar.add(medio.id); boton.textContent = 'Devolver'; fila.classList.add('quitado'); }
+          },
+        }, 'Quitar');
+        fila.append(boton);
+        return fila;
+      });
+      const agregar = el('input', { type: 'file', multiple: true, accept: 'image/*,video/*,audio/*', onchange: () => { hechos.length = 0; } });
+      const avisoEd = el('p', { clase: 'evento-preparar-aviso', role: 'status', 'aria-live': 'polite' });
+      const guardar = el('button', {
+        clase: 'boton boton-principal', type: 'button',
+        onclick: async () => {
+          if (!fecha.value) { avisoEd.textContent = 'Pon la fecha de ese día.'; return; }
+          if (subiendo) return;
+          subiendo = true;
+          guardar.disabled = true;
+          const nuevos = [...agregar.files];
+          avisoEd.textContent = nuevos.length ? `Subiendo 0 de ${nuevos.length} archivos…` : 'Guardando…';
+          try {
+            const r = await editarMomento(nube, pareja, m, {
+              fecha: fecha.value, titulo: titulo.value.trim().slice(0, MAX_TITULO), nota: nota.value.trim().slice(0, MAX_NOTA),
+              quitar: [...quitar], agregar: nuevos,
+            }, { hechos, alProgreso: (h, t) => { avisoEd.textContent = `Subiendo ${h} de ${t} archivos…`; } });
+            editando = null;
+            await recargar();
+            aviso.textContent = r.rechazados.length
+              ? `Cambios guardados menos: ${r.rechazados.join(', ')} (más de 20 MB o tipo no admitido).`
+              : 'Cambios guardados.';
+          } catch (e) {
+            const cual = e?.archivo ? ` «${e.archivo}»` : '';
+            avisoEd.textContent = `No se pudo guardar${cual}. Revisa la conexión y toca Guardar cambios otra vez.`;
+          } finally {
+            subiendo = false;
+            guardar.disabled = false;
+          }
+        },
+      }, 'Guardar cambios');
+      return el('li', { clase: 'evento-preparar-editor' },
+        el('div', { clase: 'evento-preparar-form' },
+          el('label', { clase: 'campo' }, 'Fecha', fecha),
+          el('label', { clase: 'campo' }, 'Título', titulo),
+          el('label', { clase: 'campo' }, 'Nota', nota),
+          medios.length ? el('ul', { clase: 'evento-preparar-medios' }, medios) : '',
+          el('label', { clase: 'campo' }, 'Agregar fotos, videos o audios', agregar),
+          avisoEd,
+          el('div', { clase: 'evento-preparar-acciones' }, guardar,
+            el('button', { clase: 'boton', type: 'button', onclick: () => { if (!subiendo) { editando = null; pintarGuardados(); } } }, 'Cancelar'))));
     }
     function pintarPendientes() {
       porSubir.hidden = !pendientes.length;

@@ -176,3 +176,32 @@ prueba('evento pantalla: el final (carta, frase del no y canción) se guarda y v
   verdadero(textoDe(div).includes('Canción guardada'));
   div.remove();
 });
+
+prueba('evento pantalla: Editar un día guardado cambia el título, agrega y quita archivos sin borrarlo', async () => {
+  const { a, pantallas } = await dosCelulares();
+  await asegurarAutor(a.nube, a.pareja);
+  await subirMomento(a.nube, a.pareja, { fecha: '2025-09-14', titulo: 'gym', nota: 'n', archivos: [video('a.mp4'), video('b.mp4')] }, { orden: 0 });
+  const [antes] = await listarMomentos(a.nube, a.pareja);
+  const div = await abrir(a, pantallas);
+  await hasta(() => div.querySelectorAll('.evento-preparar-guardado').length === 1);
+  boton(div, 'Editar').click();
+  await hasta(() => div.querySelector('.evento-preparar-editor'));
+  const ed = div.querySelector('.evento-preparar-editor');
+  igual(ed.querySelector('input[type="date"]').value, '2025-09-14');
+  igual(ed.querySelector('input.evento-preparar-titulo').value, 'gym');
+  igual(ed.querySelectorAll('.evento-preparar-medio').length, 2);
+  ed.querySelector('input.evento-preparar-titulo').value = 'en el gym';
+  boton(ed.querySelector('.evento-preparar-medio'), 'Quitar').click();
+  const input = ed.querySelector('input[type="file"]');
+  const dt = new DataTransfer();
+  dt.items.add(video('c.mp4'));
+  dt.items.add(video('d.mp4'));
+  input.files = dt.files;
+  input.dispatchEvent(new Event('change'));
+  boton(ed, 'Guardar cambios').click();
+  await hasta(() => !div.querySelector('.evento-preparar-editor') && textoDe(div).includes('en el gym'), 4000);
+  const [m] = await listarMomentos(a.nube, a.pareja);
+  igual([m.id, m.titulo, m.medios.length], [antes.id, 'en el gym', 3]);
+  verdadero(textoDe(div).includes('3 archivos'));
+  div.remove();
+});

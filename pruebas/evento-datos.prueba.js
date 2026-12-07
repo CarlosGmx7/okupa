@@ -4,7 +4,7 @@ import { almacenEnMemoria } from './pareja.prueba.js';
 import { crearPareja, unirse } from '../js/nucleo/pareja.js';
 import {
   partirBase64, unirBase64, TOPE_ARCHIVO, tipoDe, asegurarAutor, subirMomento, listarMomentos, borrarMomento, leerMedio,
-  guardarFinal, leerFinal, leerRespuesta, responderSi, mesDe,
+  guardarFinal, leerFinal, leerRespuesta, responderSi, mesDe, editarMomento,
 } from '../js/modulos/evento/datos.js';
 
 async function dosCelulares() {
@@ -154,4 +154,23 @@ prueba('evento: responderSi guarda la respuesta de quien responde', async () => 
   const r = await leerRespuesta(b, parejaB);
   igual([r.si, r.de], [true, 'b']);
   verdadero(r.en);
+});
+
+prueba('evento: editarMomento cambia textos, agrega y quita archivos sin tocar el resto', async () => {
+  const { a, parejaA, mundo } = await dosCelulares();
+  await asegurarAutor(a, parejaA);
+  await subirMomento(a, parejaA, { fecha: '2025-07-20', titulo: 'viejo', nota: 'n', archivos: [archivo([1], 'video/mp4', 'uno.mp4'), archivo([2], 'video/mp4', 'dos.mp4')] }, { orden: 3 });
+  const [m] = await listarMomentos(a, parejaA);
+  const quitado = m.medios[0];
+  const r = await editarMomento(a, parejaA, m, {
+    fecha: '2025-07-21', titulo: 'nuevo', nota: 'otra', quitar: [quitado.id],
+    agregar: [archivo([3], 'video/mp4', 'tres.mp4'), Object.assign(new Blob([new Uint8Array(TOPE_ARCHIVO + 1)], { type: 'video/mp4' }), { name: 'enorme.mp4' })],
+  });
+  igual(r.rechazados, ['enorme.mp4']);
+  const [e] = await listarMomentos(a, parejaA);
+  igual([e.id, e.orden, e.fecha, e.titulo, e.nota], [m.id, 3, '2025-07-21', 'nuevo', 'otra']);
+  igual(e.medios.length, 2);
+  igual(await bytesDe(await leerMedio(a, parejaA, e.medios[0])), [2]);
+  igual(await bytesDe(await leerMedio(a, parejaA, e.medios[1])), [3]);
+  igual(await a.leer(`parejas/${parejaA.codigo}/evento_partes/${quitado.id}_0`), null);
 });
