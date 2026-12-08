@@ -1281,7 +1281,7 @@ ul.chips { padding: 0; margin: 0; list-style: none; }
 .evento-cuerpo { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 .evento-titulo { font-family: var(--serif); font-size: 1.5rem; line-height: 1.15; color: var(--dorado); }
 .evento-detalle { font-size: 1rem; }
-.evento-cuenta { font-size: 0.875rem; color: var(--tenue); }
+.evento-cuenta { font-size: 1.25rem; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: var(--crema); margin: 2px 0 4px; }
 .evento-cuenta:empty { display: none; }
 
 /* Preparar evento (pantalla oculta) */

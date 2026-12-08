@@ -8,18 +8,34 @@ prueba('evento: se abre el 8 de diciembre de 2026 a las 6:00 p. m. de Colombia',
 });
 
 prueba('evento: antes del día dice la fecha; la víspera, «mañana»', () => {
-  igual(estadoEvento(bogota('2026-12-05T10:00:00')), { abierto: false, detalle: 'Disponible el 8 de diciembre desde las 6:00\u00a0p.\u00a0m.' });
-  igual(estadoEvento(bogota('2026-12-07T00:01:00')), { abierto: false, detalle: 'Disponible mañana desde las 6:00\u00a0p.\u00a0m.' });
-  igual(estadoEvento(bogota('2026-12-07T23:59:00')), { abierto: false, detalle: 'Disponible mañana desde las 6:00\u00a0p.\u00a0m.' });
+  igual(estadoEvento(bogota('2026-12-05T10:00:00')), { abierto: false, detalle: 'Disponible el 8 de diciembre desde las 6:00\u00a0p.\u00a0m.', cuenta: '3 d 08:00:00' });
+  igual(estadoEvento(bogota('2026-12-07T00:01:00')), { abierto: false, detalle: 'Disponible mañana desde las 6:00\u00a0p.\u00a0m.', cuenta: '1 d 17:59:00' });
+  igual(estadoEvento(bogota('2026-12-07T23:59:00')), { abierto: false, detalle: 'Disponible mañana desde las 6:00\u00a0p.\u00a0m.', cuenta: '18:01:00' });
 });
 
 prueba('evento: el mismo día dice «hoy» con la cuenta regresiva', () => {
-  igual(estadoEvento(bogota('2026-12-08T00:00:00')), { abierto: false, detalle: 'Hoy desde las 6:00\u00a0p.\u00a0m.', cuenta: 'faltan 18 h 0 min' });
-  igual(estadoEvento(bogota('2026-12-08T17:15:30')), { abierto: false, detalle: 'Hoy desde las 6:00\u00a0p.\u00a0m.', cuenta: 'faltan 45 min' });
+  igual(estadoEvento(bogota('2026-12-08T00:00:00')), { abierto: false, detalle: 'Hoy desde las 6:00\u00a0p.\u00a0m.', cuenta: '18:00:00' });
+  igual(estadoEvento(bogota('2026-12-08T17:15:30')), { abierto: false, detalle: 'Hoy desde las 6:00\u00a0p.\u00a0m.', cuenta: '00:44:30' });
+  igual(estadoEvento(bogota('2026-12-08T17:59:59')).cuenta, '00:00:01');
 });
 
 prueba('evento: a las 6:00 p. m. ya cuenta como abierto', () => {
   igual(estadoEvento(bogota('2026-12-08T18:00:00')).abierto, true);
+  igual(estadoEvento(bogota('2026-12-08T18:00:00')).cuenta, undefined);
+});
+
+prueba('evento: la cuenta regresiva va justo debajo del nombre y avanza cada segundo', async () => {
+  let ahora = bogota('2026-12-07T21:41:30');
+  const t = tarjetaEvento({ ahora: () => ahora });
+  document.body.append(t);
+  const cuenta = t.querySelector('.evento-titulo').nextElementSibling;
+  verdadero(cuenta.classList.contains('evento-cuenta'), 'la cuenta no está debajo del nombre');
+  igual(cuenta.textContent, '20:18:30');
+  igual(cuenta.getAttribute('aria-hidden'), 'true'); // el lector de pantalla no la anuncia cada segundo
+  ahora += 1000;
+  await new Promise((r) => setTimeout(r, 1150));
+  igual(cuenta.textContent, '20:18:29');
+  t.remove();
 });
 
 prueba('evento: la tarjeta del inicio tiene el título grande y el detalle', () => {
