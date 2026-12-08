@@ -4,6 +4,7 @@ import { el, movimientoReducido } from '../../nucleo/ui.js';
 import { exigirPareja } from '../../nucleo/pantallas-pareja.js';
 import { APERTURA_EVENTO_MS } from '../../nucleo/evento.js';
 import { listarMomentos, leerMedio, leerFinal, leerRespuesta, responderSi, mesDe } from './datos.js';
+import { crearRasca } from './rasca.js';
 import { gato, huella, corazon } from './dibujos.js';
 
 const DISPONIBLE = 'Disponible el 8 de diciembre desde las 6:00 p. m.';
@@ -32,8 +33,8 @@ function fondoFlotante() {
   return fondo;
 }
 
-// Lluvia de corazones, huellitas y gatitos al decir que sí.
-function fiesta(alCerrar) {
+// Lluvia de corazones, huellitas y gatitos al decir que sí; si hay premio, se raspa ahí mismo.
+function fiesta(alCerrar, premio = '') {
   const capa = el('div', { clase: 'evento-vista-fiesta', role: 'dialog', 'aria-label': 'Celebración' });
   if (!movimientoReducido()) {
     for (let i = 0; i < 36; i++) {
@@ -47,6 +48,7 @@ function fiesta(alCerrar) {
   capa.append(el('div', { clase: 'evento-vista-fiesta-centro' },
     gato('evento-gato evento-vista-fiesta-gato'),
     el('p', { clase: 'evento-vista-fiesta-texto' }, '¡Sí! ❤'),
+    premio ? crearRasca(premio) : '',
     el('button', { clase: 'boton boton-principal', type: 'button', onclick: () => { capa.remove(); alCerrar(); } }, 'Seguir')));
   return capa;
 }
@@ -244,6 +246,12 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
         const dijo = el('p', { clase: 'evento-vista-dijo' }, Number.isFinite(ms) ? `Dijo que sí el ${fechaDeMs(ms)} ❤` : 'Dijo que sí ❤');
         dijo.style.setProperty('--tras', `${finEscritura}s`); // aparece cuando termina de escribirse la carta
         carta.append(dijo);
+        if (final?.premio) {
+          const rasca = crearRasca(final.premio);
+          rasca.classList.add('evento-vista-rasca-tras');
+          rasca.style.setProperty('--tras', `${finEscritura}s`);
+          carta.append(rasca);
+        }
         final_.replaceChildren(carta);
         setTimeout(() => volumen(1), finEscritura * 1000);
         return;
@@ -270,7 +278,7 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
     }
 
     async function decirSi() {
-      const capa = fiesta(() => pintarFinal());
+      const capa = fiesta(() => pintarFinal(), final?.premio || '');
       document.body.append(capa);
       if (esAutor) return; // ensayo: no se guarda
       try {

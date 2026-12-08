@@ -177,6 +177,21 @@ prueba('evento pantalla: el final (carta, frase del no y canción) se guarda y v
   div.remove();
 });
 
+prueba('evento pantalla: el premio del rasca y gana se guarda con el final y vuelve a aparecer', async () => {
+  const { a, pantallas } = await dosCelulares();
+  await asegurarAutor(a.nube, a.pareja);
+  let div = await abrir(a, pantallas);
+  await hasta(() => div.querySelector('.evento-preparar-premio'));
+  div.querySelector('.evento-preparar-premio').value = 'el premio';
+  boton(div, 'Guardar final').click();
+  await hasta(() => textoDe(div).includes('Final guardado.'));
+  igual((await leerFinal(a.nube, a.pareja)).premio, 'el premio');
+  div.remove();
+  div = await abrir(a, pantallas);
+  await hasta(() => div.querySelector('.evento-preparar-premio')?.value === 'el premio');
+  div.remove();
+});
+
 prueba('evento pantalla: Editar un día guardado cambia el título, agrega y quita archivos sin borrarlo', async () => {
   const { a, pantallas } = await dosCelulares();
   await asegurarAutor(a.nube, a.pareja);

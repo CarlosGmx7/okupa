@@ -187,18 +187,21 @@ export async function leerMedio(nube, pareja, medio) {
 
 // El final del evento: la carta, la frase si dice que no y la canción de fondo.
 // Sin `cancion` (undefined) se conserva la que ya estaba; con null se quita.
-export async function guardarFinal(nube, pareja, { carta = '', textoNo = '', cancion } = {}, { limiteMs = LIMITE_ESCRITURA_MS } = {}) {
+export async function guardarFinal(nube, pareja, { carta = '', textoNo = '', cancion, premio } = {}, { limiteMs = LIMITE_ESCRITURA_MS } = {}) {
   const escribir = (ruta, datos) => aTiempo(nube.escribir(ruta, datos), limiteMs);
+  // Lo que no viene (canción o premio) se conserva de lo ya guardado.
+  const antes = cancion === undefined || premio === undefined ? await leerFinal(nube, pareja) : null;
   let medio = null;
   if (cancion === undefined) {
-    medio = (await leerFinal(nube, pareja))?.cancion ?? null;
+    medio = antes?.cancion ?? null;
   } else if (cancion) {
     if (tipoDe(cancion) !== 'audio' || cancion.size > TOPE_ARCHIVO) {
       throw Object.assign(new Error('Canción no admitida'), { archivo: cancion.name || 'canción' });
     }
     medio = await subirArchivo(escribir, pareja, cancion, 'audio', cancion.type);
   }
-  await escribir(rutaFinal(pareja), { carta: String(carta).slice(0, 3000), textoNo: String(textoNo).slice(0, 300), cancion: medio });
+  const textoPremio = premio === undefined ? (antes?.premio ?? '') : String(premio).slice(0, 300);
+  await escribir(rutaFinal(pareja), { carta: String(carta).slice(0, 3000), textoNo: String(textoNo).slice(0, 300), cancion: medio, premio: textoPremio });
 }
 
 export async function leerFinal(nube, pareja) {

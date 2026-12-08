@@ -235,9 +235,10 @@ export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = 
       }
     }
 
-    // El final: la carta, la frase si dice que no y la canción de fondo (todo queda en la nube, no en el código).
+    // El final: la carta, la frase si dice que no, el premio del rasca y gana y la canción de fondo (todo queda en la nube, no en el código).
     const entradaCarta = el('textarea', { clase: 'evento-preparar-carta', maxlength: 3000, rows: 8 });
     const entradaNo = el('input', { type: 'text', clase: 'evento-preparar-no', maxlength: 300 });
+    const entradaPremio = el('textarea', { clase: 'evento-preparar-premio', maxlength: 300, rows: 2 });
     const entradaCancion = el('input', { type: 'file', clase: 'evento-preparar-cancion', accept: 'audio/*' });
     const estadoCancion = el('span', { clase: 'campo-ayuda' }, 'Sin canción todavía');
     const avisoFinal = el('p', { clase: 'evento-preparar-aviso', role: 'status', 'aria-live': 'polite' });
@@ -247,7 +248,7 @@ export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = 
       avisoFinal.textContent = 'Guardando…';
       try {
         const cancion = entradaCancion.files[0];
-        await guardarFinal(nube, pareja, { carta: entradaCarta.value, textoNo: entradaNo.value, ...(cancion ? { cancion } : {}) });
+        await guardarFinal(nube, pareja, { carta: entradaCarta.value, textoNo: entradaNo.value, premio: entradaPremio.value, ...(cancion ? { cancion } : {}) });
         if (cancion) { estadoCancion.textContent = 'Canción guardada'; entradaCancion.value = ''; }
         avisoFinal.textContent = 'Final guardado.';
       } catch (e) {
@@ -280,6 +281,7 @@ export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = 
       el('div', { clase: 'evento-preparar-form' },
         el('label', { clase: 'campo' }, 'Carta final', entradaCarta),
         el('label', { clase: 'campo' }, 'Si dice que no', entradaNo),
+        el('label', { clase: 'campo' }, 'Premio del rasca y gana (sale después del Sí)', entradaPremio),
         el('label', { clase: 'campo' }, 'Canción de fondo', entradaCancion, estadoCancion),
         botonFinal),
       avisoFinal));
@@ -290,6 +292,7 @@ export function crearPantallasEvento({ confirmar = (t) => window.confirm(t) } = 
       if (f) {
         entradaCarta.value = f.carta || '';
         entradaNo.value = f.textoNo || '';
+        entradaPremio.value = f.premio || '';
         if (f.cancion) estadoCancion.textContent = 'Canción guardada';
       }
     } catch { /* sin conexión: los campos quedan vacíos */ }

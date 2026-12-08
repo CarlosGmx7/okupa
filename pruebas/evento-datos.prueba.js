@@ -147,6 +147,18 @@ prueba('evento: guardarFinal guarda carta, frase y canción; sin canción nueva 
   igual(await leerFinal(a, { codigo: 'ZZZZZZ', lugar: 'a' }), null);
 });
 
+prueba('evento: guardarFinal guarda el premio del rasca y gana; sin premio nuevo conserva el anterior', async () => {
+  const { a, parejaA } = await dosCelulares();
+  await asegurarAutor(a, parejaA);
+  await guardarFinal(a, parejaA, { carta: 'c', textoNo: 'n', premio: 'x'.repeat(400) });
+  igual((await leerFinal(a, parejaA)).premio, 'x'.repeat(300));
+  await guardarFinal(a, parejaA, { carta: 'c', textoNo: 'n', premio: 'Premio' });
+  await guardarFinal(a, parejaA, { carta: 'c 2', textoNo: 'n' });
+  igual((await leerFinal(a, parejaA)).premio, 'Premio');
+  await guardarFinal(a, parejaA, { carta: 'c 2', textoNo: 'n', premio: '' });
+  igual((await leerFinal(a, parejaA)).premio, '');
+});
+
 prueba('evento: responderSi guarda la respuesta de quien responde', async () => {
   const { b, parejaB } = await dosCelulares();
   igual(await leerRespuesta(b, parejaB), null);

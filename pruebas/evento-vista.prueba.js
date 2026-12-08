@@ -6,6 +6,7 @@ import { APERTURA_EVENTO_MS } from '../js/nucleo/evento.js';
 import { crearVistaEvento } from '../js/modulos/evento/vista.js';
 import { asegurarAutor, subirMomento, guardarFinal, leerRespuesta, responderSi } from '../js/modulos/evento/datos.js';
 import { hasta, boton } from './diario-pantallas.prueba.js';
+import { crearRasca, partePelada } from '../js/modulos/evento/rasca.js';
 
 const textoDe = (div) => div.textContent.replace(/\s+/g, ' ');
 const DESPUES = APERTURA_EVENTO_MS + 60000;
@@ -304,5 +305,69 @@ prueba('evento vista: en la carta hay un botón para volver a los momentos', asy
   igual(boton(div, 'Volver a los momentos'), undefined);
   verdadero(div.querySelector('.evento-vista-carta'), 'la carta sigue ahí abajo');
   igual(momentos(div).length, 1);
+  limpiar(div);
+});
+
+prueba('evento rasca: partePelada cuenta qué parte de la capa ya es transparente', () => {
+  const datos = new Uint8ClampedArray(4 * 4); // 4 píxeles RGBA
+  datos[3] = 255; datos[7] = 255; // 2 opacos, 2 transparentes
+  igual(partePelada(datos), 0.5);
+});
+
+prueba('evento rasca: al raspar con el dedo se descubre el premio', async () => {
+  const r = crearRasca('Premio secreto');
+  document.body.append(r);
+  const capa = r.querySelector('canvas');
+  await hasta(() => capa.width > 0);
+  verdadero(!r.classList.contains('revelada'));
+  const caja = capa.getBoundingClientRect();
+  const ev = (tipo, x, y) => capa.dispatchEvent(new PointerEvent(tipo, { clientX: caja.left + x, clientY: caja.top + y, bubbles: true, pointerId: 1 }));
+  ev('pointerdown', 2, 2);
+  for (let y = 4; y < caja.height; y += 14) for (let x = 0; x <= caja.width; x += 10) ev('pointermove', x, y);
+  ev('pointerup', caja.width - 2, caja.height - 2);
+  await hasta(() => r.classList.contains('revelada'));
+  verdadero(r.textContent.includes('Premio secreto'));
+  r.remove();
+});
+
+prueba('evento rasca: el botón «Descubrir» lo revela sin raspar', async () => {
+  const r = crearRasca('Otro premio');
+  document.body.append(r);
+  boton(r, 'Descubrir').click();
+  verdadero(r.classList.contains('revelada'));
+  r.remove();
+});
+
+prueba('evento vista: con premio, tras el «Sí» aparece el rasca y gana; sin premio, no', async () => {
+  const { b } = await escenario({ final: { carta: 'c', textoNo: 'n', premio: 'Un premio' }, momentos: 1 });
+  const div = await abrir(b);
+  await empezar(div);
+  await recorrer(div);
+  await hasta(() => div.querySelector('.evento-vista-sobre'));
+  div.querySelector('.evento-vista-sobre').click();
+  await hasta(() => boton(div, 'Sí'));
+  boton(div, 'Sí').click();
+  await hasta(() => document.querySelector('.evento-vista-fiesta .evento-rasca'));
+  verdadero(document.querySelector('.evento-vista-fiesta').textContent.includes('Un premio'));
+  limpiar(div);
+  const otro = await escenario({ momentos: 1 });
+  const div2 = await abrir(otro.b);
+  await empezar(div2);
+  await recorrer(div2);
+  await hasta(() => div2.querySelector('.evento-vista-sobre'));
+  div2.querySelector('.evento-vista-sobre').click();
+  await hasta(() => boton(div2, 'Sí'));
+  boton(div2, 'Sí').click();
+  await hasta(() => document.querySelector('.evento-vista-fiesta'));
+  igual(document.querySelector('.evento-vista-fiesta .evento-rasca'), null);
+  limpiar(div2);
+});
+
+prueba('evento vista: si ya dijo que sí, el rasca y gana queda debajo de «Dijo que sí» para verlo otra vez', async () => {
+  const { b } = await escenario({ final: { carta: 'c', textoNo: 'n', premio: 'Un premio' }, momentos: 1 });
+  await responderSi(b.nube, b.pareja);
+  const div = await abrir(b);
+  await empezar(div, 'Ver todo desbloqueado');
+  await hasta(() => div.querySelector('.evento-vista-carta .evento-rasca'));
   limpiar(div);
 });

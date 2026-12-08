@@ -13,7 +13,7 @@ const ESPERADOS = [
   'data/match/tarjetas.json',
   'js/modulos/fechas/modulo.js', 'js/modulos/fechas/pantallas.js', 'js/modulos/fechas/calendario.js', 'js/modulos/fechas/datos.js',
   'js/modulos/capsula/logica.js', 'js/modulos/capsula/datos.js', 'js/modulos/capsula/modulo.js', 'js/modulos/capsula/pantallas.js',
-  'js/modulos/evento/datos.js', 'js/modulos/evento/modulo.js', 'js/modulos/evento/pantallas.js', 'js/modulos/evento/vista.js', 'js/modulos/evento/dibujos.js',
+  'js/modulos/evento/datos.js', 'js/modulos/evento/modulo.js', 'js/modulos/evento/pantallas.js', 'js/modulos/evento/vista.js', 'js/modulos/evento/dibujos.js', 'js/modulos/evento/rasca.js',
   'js/modulos/diario/archivo.js', 'iconos/mapa/carlos.png', 'iconos/mapa/yuli.png',
   'js/modulos/trivia/modulo.js', 'js/modulos/trivia/pantallas.js', 'js/modulos/trivia/banco.js',
   'js/modulos/trivia/matematicas.js', 'js/modulos/trivia/partida.js', 'js/modulos/trivia/sala.js',
@@ -162,7 +162,7 @@ prueba('pwa: manifest con nombre, colores e íconos', async () => {
   verdadero(m.icons.some((i) => i.sizes === '192x192'), 'falta 192');
 });
 
-prueba('pwa: la caché de esta versión es okupa-v39', async () => {
+prueba('pwa: la caché de esta versión es okupa-v40', async () => {
   const texto = await (await fetch('sw.js')).text();
-  verdadero(texto.includes("const CACHE = 'okupa-v39';"), texto.split('\n').find((l) => l.startsWith('const CACHE')));
+  verdadero(texto.includes("const CACHE = 'okupa-v40';"), texto.split('\n').find((l) => l.startsWith('const CACHE')));
 });
