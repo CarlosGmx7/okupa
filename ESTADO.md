@@ -13,6 +13,7 @@ App para parejas (PWA y APK Android): Preguntas, Trivia, ¿Quién es más probab
 - Inicio con 3 interfaces (Moderna por defecto, Simple, Clásica).
 - APK: TWA con Bubblewrap, GitHub Releases. `io.github.carlosgmx7.okupa`, versión 1.0.0 (versionCode 1). Los cambios web llegan solos; solo se reconstruye para cambiar ícono, nombre o algo de Android.
 ## Estado actual
+- v39 en la rama (falta publicar): el banco de ¿Quién es más probable? pasa de 200 a 1000 frases por sección (5000 en total), con el estilo que Carlos escogió por sección; las 200 de antes conservan id y texto. `pruebas.html` 863/0.
 - v38 PUBLICADA el 2026-12-07: botón fijo «← Volver a los momentos» desde la llegada a la carta (quita el oscurecido, sube al inicio del recorrido y devuelve el volumen; la carta sigue abajo).
 - v37 PUBLICADA el 2026-12-07: fluidez de videos en el evento sin cambiar nada visible: los archivos se convierten con fetch(data:) por trozos (antes atob a mano: ~0,7 s de congelamiento por video de 20 MB con CPU 4× más lenta; ahora el cuadro más largo ~60 ms); el siguiente momento se descarga 1,2 s después de abrir y nunca mientras suena un video; el fondo se pausa con la escena abierta; la animación de entrada se suelta al terminar.
 - v36 PUBLICADA el 2026-12-07: carta a 0,14 s por palabra; si ya hay avance o respuesta, la portada ofrece «Recorrer desde el inicio» o «Ver todo desbloqueado» (en los dos celulares); repetir con respuesta vuelve a la carta y termina con «Dijo que sí» sin preguntar.

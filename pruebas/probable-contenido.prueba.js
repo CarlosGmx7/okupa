@@ -3,7 +3,7 @@ import { TEMAS, validarFrase, cargarFrases } from '../js/modulos/probable/logica
 
 const PREFIJOS = { divertidas: 'div', romanticas: 'rom', picantes: 'pic', futuro: 'fut', costumbres: 'cos' };
 const TEMAS_BANCO = TEMAS.map((t) => t.id).filter((id) => id !== 'nuestras');
-const POR_TEMA = 200;
+const POR_TEMA = 1000;
 
 // Las 155 frases originales (v23): deben seguir con el mismo id y texto.
 const ORIGINALES = {
@@ -174,7 +174,7 @@ const normalizar = (t) => t
   .replace(/\s+/g, ' ')
   .trim();
 
-prueba('probable contenido: cada tema del banco tiene ≥ 200 frases', async () => {
+prueba('probable contenido: cada tema del banco tiene ≥ 1000 frases', async () => {
   const frases = await cargarFrases();
   igual(TEMAS_BANCO, Object.keys(PREFIJOS));
   for (const tema of TEMAS_BANCO) {
@@ -198,7 +198,7 @@ prueba('probable contenido: ids únicos y consecutivos con el prefijo del tema',
   const frases = await cargarFrases();
   igual(new Set(frases.map((f) => f.id)).size, frases.length);
   for (const f of frases) {
-    verdadero(new RegExp(`^${PREFIJOS[f.tema]}-\\d{3}$`).test(f.id), f.id);
+    verdadero(new RegExp(`^${PREFIJOS[f.tema]}-\\d{3,4}$`).test(f.id), f.id);
   }
   for (const tema of TEMAS_BANCO) {
     const ids = frases.filter((f) => f.tema === tema).map((f) => f.id);
