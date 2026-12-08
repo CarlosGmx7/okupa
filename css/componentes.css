@@ -1604,3 +1604,15 @@ body.evento-escena-abierta .evento-vista-cabecera-gato { animation-play-state: p
   .evento-rasca.revelada .evento-rasca-premio, .evento-vista-rasca-tras { animation: none !important; }
   .evento-rasca-capa { transition: none; }
 }
+
+/* Flechas para saltar la escritura de la carta */
+.evento-vista-carta { position: relative; }
+.evento-vista-saltar {
+  position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid rgba(var(--vino-rgb), .35); background: rgba(255, 255, 255, .55); color: var(--vino);
+  font-size: 1.6rem; line-height: 1; display: grid; place-items: center; padding: 0 0 3px; cursor: pointer;
+}
+.evento-vista-carta.saltada .evento-vista-palabra,
+.evento-vista-carta.saltada .evento-vista-botones,
+.evento-vista-carta.saltada .evento-vista-dijo,
+.evento-vista-carta.saltada .evento-vista-rasca-tras { animation: none !important; }

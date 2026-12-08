@@ -241,6 +241,13 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
         })));
       const finEscritura = animar ? n * PAUSA + 1.2 : 0;
       const carta = el('div', { clase: 'evento-vista-carta' }, gato('evento-gato evento-vista-carta-gato'), ...parrafos);
+      // Flechas en la esquina para saltar la escritura palabra por palabra y ver todo ya.
+      let alTerminar = null;
+      const saltar = animar ? el('button', {
+        clase: 'evento-vista-saltar', type: 'button', 'aria-label': 'Saltar la animación',
+        onclick: () => { carta.classList.add('saltada'); saltar.remove(); clearTimeout(alTerminar); volumen(1); },
+      }, el('span', { 'aria-hidden': 'true' }, '»')) : null;
+      if (saltar) carta.prepend(saltar);
       if (respuesta) {
         const ms = msDe(respuesta.en);
         const dijo = el('p', { clase: 'evento-vista-dijo' }, Number.isFinite(ms) ? `Dijo que sí el ${fechaDeMs(ms)} ❤` : 'Dijo que sí ❤');
@@ -253,7 +260,7 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
           carta.append(rasca);
         }
         final_.replaceChildren(carta);
-        setTimeout(() => volumen(1), finEscritura * 1000);
+        alTerminar = setTimeout(() => { saltar?.remove(); volumen(1); }, finEscritura * 1000);
         return;
       }
       const frase = el('p', { clase: 'evento-vista-frase-no', role: 'status', 'aria-live': 'polite' });
@@ -274,7 +281,7 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
       carta.append(botones, frase);
       final_.replaceChildren(carta);
       // La música vuelve a su volumen cuando aparecen los botones.
-      setTimeout(() => volumen(1), finEscritura * 1000);
+      alTerminar = setTimeout(() => { saltar?.remove(); volumen(1); }, finEscritura * 1000);
     }
 
     async function decirSi() {

@@ -371,3 +371,38 @@ prueba('evento vista: si ya dijo que sí, el rasca y gana queda debajo de «Dijo
   await hasta(() => div.querySelector('.evento-vista-carta .evento-rasca'));
   limpiar(div);
 });
+
+prueba('evento vista: las flechas de la esquina saltan la escritura de la carta y muestran todo ya', async () => {
+  const { b } = await escenario({ final: { carta: 'una carta con varias palabras para escribir', textoNo: 'x' }, momentos: 1 });
+  const div = await abrir(b);
+  await empezar(div);
+  await recorrer(div);
+  await hasta(() => div.querySelector('.evento-vista-sobre'));
+  div.querySelector('.evento-vista-sobre').click();
+  await hasta(() => div.querySelector('.evento-vista-carta'));
+  const saltar = div.querySelector('.evento-vista-carta .evento-vista-saltar');
+  verdadero(saltar, 'faltan las flechas');
+  igual(saltar.getAttribute('aria-label'), 'Saltar la animación');
+  saltar.click();
+  const carta = div.querySelector('.evento-vista-carta');
+  verdadero(carta.classList.contains('saltada'));
+  // Con «saltada», el CSS quita la animación (y su retraso) a palabras, botones, «Dijo que sí» y rasca.
+  const css = (await (await fetch('css/componentes.css')).text()).replace(/\s+/g, ' ');
+  for (const parte of ['palabra', 'botones', 'dijo', 'rasca-tras']) {
+    verdadero(css.includes(`.evento-vista-carta.saltada .evento-vista-${parte}`), `falta quitar la animación de ${parte}`);
+  }
+  verdadero(/\.evento-vista-carta\.saltada \.evento-vista-rasca-tras \{ animation: none !important; \}/.test(css));
+  igual(div.querySelector('.evento-vista-saltar'), null);
+  verdadero(boton(div, 'Sí'), 'el Sí queda a la mano');
+  limpiar(div);
+});
+
+prueba('evento vista: con la carta ya escrita (sin animación) no salen las flechas', async () => {
+  const { b } = await escenario({ momentos: 1 });
+  await responderSi(b.nube, b.pareja);
+  const div = await abrir(b);
+  await empezar(div, 'Ver todo desbloqueado');
+  await hasta(() => div.querySelector('.evento-vista-carta'));
+  igual(div.querySelector('.evento-vista-saltar'), null);
+  limpiar(div);
+});
