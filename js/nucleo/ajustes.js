@@ -3,7 +3,7 @@
 const CLAVE = 'okupa:ajustes';
 const EVENTO = 'okupa:ajustes';
 
-export const TEMAS = ['vino', 'grafito'];
+export const TEMAS = ['vino', 'grafito', 'navidad'];
 export const LETRAS = ['normal', 'grande', 'muy-grande'];
 export const INTERFACES = ['moderna', 'simple', 'clasica'];
 export const AJUSTES_DEFECTO = Object.freeze({ tema: 'vino', sonidos: true, vibracion: true, letra: 'normal', inicio: 'moderna' });

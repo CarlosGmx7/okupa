@@ -2,6 +2,7 @@
 import { el } from './ui.js';
 import { leerAjustes, cambiarAjuste } from './ajustes.js';
 import { aplicarTema } from './tema.js';
+import { enTemporada } from './navidad.js';
 import { puedeVibrar as vibracionDisponible } from './sonidos.js';
 import { PORTADA_ORIGINAL, fuentePortada, abrirEditorPortada } from './portada.js';
 import { leerPreferencias } from './notificaciones.js';
@@ -92,6 +93,7 @@ function grupoNotificaciones(almacen, notificaciones) {
 const TEMAS_VISTA = [
   { id: 'vino', nombre: 'Vino y dorado', nota: 'Predeterminado', colores: ['#140a0e', '#2f1822', '#c9a45c'] },
   { id: 'grafito', nombre: 'Grafito y rosa', nota: 'Limpio y oscuro', colores: ['#0E0E11', '#232329', '#F472B6'] },
+  { id: 'navidad', nombre: 'Navidad', nota: 'Con gatos, hasta el 6 de enero', colores: ['#140a0e', '#1f5539', '#c9a45c'] },
 ];
 export const TEXTO_BORRAR = '¿Seguro? Se borrará todo lo guardado en este celular, incluidas sus preguntas propias.';
 
@@ -99,8 +101,10 @@ const grupo = (titulo, ...filas) => el('section', { clase: 'grupo-ajustes' },
   el('h2', { clase: 'grupo-ajustes-titulo' }, titulo),
   el('div', { clase: 'grupo-ajustes-caja' }, filas));
 
-function selectorTema(almacen) {
-  const opciones = TEMAS_VISTA.map((t) => el('button', {
+function selectorTema(almacen, ahora = Date.now) {
+  // Navidad solo se ofrece en su temporada (o si ya está puesto).
+  const visibles = TEMAS_VISTA.filter((t) => t.id !== 'navidad' || enTemporada(ahora()) || leerAjustes(almacen).tema === 'navidad');
+  const opciones = visibles.map((t) => el('button', {
     clase: 'tema-opcion', type: 'button', role: 'radio', 'data-tema': t.id,
     onclick: () => {
       const a = cambiarAjuste(almacen, 'tema', t.id);
@@ -185,7 +189,7 @@ export function pantallaAjustes(contenedor, _params, ctx) {
   contenedor.append(
     el('a', { clase: 'volver', href: '#/' }, '← Inicio'),
     el('h1', { clase: 'titulo-pantalla' }, 'Ajustes'),
-    grupo('Tema', selectorTema(almacen)),
+    grupo('Tema', selectorTema(almacen, ctx.ahora)),
     grupo('Letra', selectorLetra(almacen)),
     grupo('Interfaz del inicio', selectorInterfaz(almacen)),
     grupo('Foto',

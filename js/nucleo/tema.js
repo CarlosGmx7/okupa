@@ -7,7 +7,7 @@ export function aplicarLetra(letra, doc = document) {
   else doc.documentElement.removeAttribute('data-letra');
 }
 
-export const COLOR_BARRA = { vino: '#140a0e', grafito: '#0E0E11' };
+export const COLOR_BARRA = { vino: '#140a0e', grafito: '#0E0E11', navidad: '#120a0c' };
 
 export function aplicarTema(tema, doc = document) {
   const final = TEMAS.includes(tema) ? tema : 'vino';

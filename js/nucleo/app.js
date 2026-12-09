@@ -12,6 +12,7 @@ import { precalentar } from './precalentar.js';
 import { crearInstalacion } from './instalacion.js';
 import { leerAjustes, alCambiarAjustes } from './ajustes.js';
 import { aplicarTema, aplicarLetra } from './tema.js';
+import { ajustarTemporada, ponerNieve } from './navidad.js';
 import { sonidos } from './sonidos.js';
 import { notificacionesDeLaApp, conectarConPareja, escucharRutasDelServiceWorker } from './notificaciones.js';
 
@@ -25,7 +26,8 @@ const apk = (() => {
   catch { return { enApk: false, versionCode: null }; }
 })();
 
-const aplicarAjustes = (a) => { aplicarTema(a.tema); aplicarLetra(a.letra); };
+const aplicarAjustes = (a) => { aplicarTema(a.tema); aplicarLetra(a.letra); ponerNieve(a.tema === 'navidad'); };
+try { ajustarTemporada(almacen); } catch (e) { console.warn('Okupa: no se pudo ajustar el tema de temporada', e); }
 aplicarAjustes(leerAjustes(almacen));
 alCambiarAjustes(aplicarAjustes);
 sonidos.instalarToque();

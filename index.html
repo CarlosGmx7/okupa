@@ -21,12 +21,12 @@
       var tema = 'vino';
       try {
         var a = JSON.parse(localStorage.getItem('okupa:ajustes'));
-        if (a && a.tema === 'grafito') tema = 'grafito';
+        if (a && (a.tema === 'grafito' || a.tema === 'navidad')) tema = a.tema;
         if (a && (a.letra === 'grande' || a.letra === 'muy-grande')) document.documentElement.setAttribute('data-letra', a.letra);
       } catch (e) { /* ajustes dañados o sin almacenamiento: tema por defecto */ }
       document.documentElement.setAttribute('data-tema', tema);
       var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.content = tema === 'grafito' ? '#0E0E11' : '#140a0e';
+      if (meta) meta.content = tema === 'grafito' ? '#0E0E11' : tema === 'navidad' ? '#120a0c' : '#140a0e';
     })();
   </script>
   <script>

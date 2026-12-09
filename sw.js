@@ -41,6 +41,7 @@ const PRECACHE = [
   "js/nucleo/version.js",
   "js/nucleo/ajustes-ubicacion.js",
   "js/nucleo/evento.js",
+  "js/nucleo/navidad.js",
   "js/nucleo/avisos.js",
   "js/nucleo/notificaciones.js",
   "js/nucleo/respaldo.js",

@@ -1,6 +1,7 @@
 // Pantallas propias del núcleo: inicio y "Acerca de".
 import { el } from './ui.js';
 import { tarjetaEvento } from './evento.js';
+import { decoracionInicio } from './navidad.js';
 import { icono, iconoLinea } from './iconos.js';
 import { miPareja } from './pareja.js';
 import { leerAjustes } from './ajustes.js';
@@ -177,6 +178,7 @@ export function pantallaInicio(contenedor, _params, ctx) {
     catch (e) { console.warn(`Okupa: el módulo "${m.id}" falló al pintar el inicio`, e); return []; }
   });
   const interfaz = leerAjustes(ctx.almacen).inicio;
+  const navidad = decoracionInicio(leerAjustes(ctx.almacen).tema); // luces, gorro y árbol (solo con el tema Navidad)
   const clasica = interfaz === 'clasica';
   // Las cuatro tarjetas de Preguntas (y lo que otro módulo quiera sumar) bajo la pregunta de hoy; solo en la Clásica.
   const accesos = clasica ? el('div', { clase: 'inicio-tarjetas' }, ctx.modulos.flatMap((m) => {
@@ -189,11 +191,12 @@ export function pantallaInicio(contenedor, _params, ctx) {
   const avisoApk = el('div', { clase: 'inicio-solicitudes' });
   contenedor.append(
     el('header', { clase: 'inicio-cabecera' },
+      navidad?.luces || '',
       el('a', { clase: 'engranaje', href: '#/ajustes', 'aria-label': 'Ajustes' }, iconoLinea('ajustes', 'engranaje-icono')),
       el('button', {
         clase: 'inicio-portada-boton', type: 'button', 'aria-label': 'Cambiar foto de inicio',
         onclick: () => abrirEditorPortada(ctx.almacen, () => ctx.refrescar?.()),
-      }, el('img', { clase: 'inicio-portada', src: fuentePortada(ctx.almacen), alt: '', onerror: (e) => { if (!e.target.src.endsWith(PORTADA_ORIGINAL)) e.target.src = PORTADA_ORIGINAL; } })),
+      }, el('img', { clase: 'inicio-portada', src: fuentePortada(ctx.almacen), alt: '', onerror: (e) => { if (!e.target.src.endsWith(PORTADA_ORIGINAL)) e.target.src = PORTADA_ORIGINAL; } }), navidad?.gorro || ''),
       el('h1', { clase: 'logo' }, 'Okupa'),
       el('p', { clase: 'lema' }, 'Preguntas para conocerse de verdad')),
     tarjetaEvento() || '', // null desde el 9 de diciembre; '' evita que append escriba «null»
@@ -206,6 +209,7 @@ export function pantallaInicio(contenedor, _params, ctx) {
       : interfaz === 'simple'
         ? el('div', { clase: 'inicio-secciones' }, seccionesInicio(ctx.almacen, ctx.modulos))
         : inicioModerno(ctx.almacen, ctx.modulos),
+    navidad?.arbol || '',
     bloqueInstalar(ctx.instalacion),
     el('footer', { clase: 'inicio-pie' },
       el('a', { href: '#/acerca' }, 'Acerca de Okupa')),

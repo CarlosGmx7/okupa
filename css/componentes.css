@@ -1629,3 +1629,78 @@ body.evento-escena-abierta .evento-vista-cabecera-gato { animation-play-state: p
 .evento-vista-juntos-estado { margin: 0; font-family: var(--serif); font-style: italic; font-size: 1.2rem; }
 .evento-vista-juntos-ayuda { margin: 0; font-size: .875rem; color: var(--tenue); max-width: 30ch; }
 @media (prefers-reduced-motion: reduce) { .evento-vista-juntos-marca { animation: none; } }
+
+/* ---------- Tema Navidad con gatos ---------- */
+/* Nieve: dos capas de copos que bajan despacio detrás del contenido (solo transform: no repinta la pantalla). */
+.navidad-nieve { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.navidad-nieve-capa { position: absolute; left: 0; right: 0; will-change: transform; animation: navidad-nieve linear infinite; }
+.navidad-nieve-lejos {
+  top: -240px; height: calc(100% + 240px); opacity: .45; animation-duration: 26s;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='%23fff'%3E%3Ccircle cx='20' cy='30' r='1.4'/%3E%3Ccircle cx='90' cy='12' r='1'/%3E%3Ccircle cx='160' cy='50' r='1.6'/%3E%3Ccircle cx='215' cy='95' r='1.1'/%3E%3Ccircle cx='60' cy='110' r='1.3'/%3E%3Ccircle cx='130' cy='140' r='1'/%3E%3Ccircle cx='190' cy='185' r='1.5'/%3E%3Ccircle cx='35' cy='200' r='1.1'/%3E%3Ccircle cx='105' cy='220' r='1.4'/%3E%3C/svg%3E") repeat;
+  --paso: 240px;
+}
+.navidad-nieve-cerca {
+  top: -320px; height: calc(100% + 320px); opacity: .7; animation-duration: 18s;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' fill='%23fff'%3E%3Ccircle cx='40' cy='60' r='2.4'/%3E%3Ccircle cx='250' cy='30' r='2'/%3E%3Ccircle cx='150' cy='150' r='2.8'/%3E%3Ccircle cx='290' cy='210' r='2.2'/%3E%3Ccircle cx='70' cy='260' r='2.6'/%3E%3Ccircle cx='200' cy='300' r='1.8'/%3E%3C/svg%3E") repeat;
+  --paso: 320px;
+}
+@keyframes navidad-nieve { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(14px, var(--paso), 0); } }
+/* Con una escena del evento abierta la nieve se detiene (el video va primero). */
+body.evento-escena-abierta .navidad-nieve-capa { animation-play-state: paused; }
+
+/* Luces del inicio: un cable ondulado con bombillitos que titilan. */
+:root[data-tema="navidad"] .inicio-cabecera { padding-top: 30px; }
+:root[data-tema="navidad"] .engranaje { top: 18px; }
+.navidad-luces { position: absolute; top: -6px; left: -8px; right: -8px; height: 34px; pointer-events: none; }
+.navidad-luces-cable { position: absolute; inset: 0 0 auto; width: 100%; height: 20px; }
+.navidad-bombillo {
+  position: absolute; left: var(--x); top: var(--y); width: 9px; height: 13px; margin-left: -4.5px;
+  border-radius: 50% 50% 45% 45% / 40% 40% 60% 60%; background: var(--c);
+  box-shadow: 0 0 6px 1px var(--c), 0 0 14px 2px var(--c);
+  animation: navidad-titila 2.2s ease-in-out infinite;
+}
+.navidad-bombillo::before { content: ''; position: absolute; top: -3px; left: 2px; width: 5px; height: 4px; border-radius: 1px; background: #4a3a2c; }
+@keyframes navidad-titila { 0%, 100% { opacity: 1; } 50% { opacity: .35; box-shadow: none; } }
+
+/* Gorro de Papá Noel sobre la foto. */
+.navidad-gorro { position: absolute; top: -24px; left: -14px; width: 62px; transform: rotate(-24deg); pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .4)); }
+.navidad-gorro-dibujo { display: block; width: 100%; height: auto; }
+
+/* Árbol con el gato y regalos con huellitas. */
+.navidad-arbol { margin: 26px auto 6px; max-width: 300px; text-align: center; }
+.navidad-arbol-dibujo { display: block; width: 100%; height: auto; overflow: visible; }
+.navidad-arbol-texto { margin: 2px 0 0; font-family: var(--serif); font-style: italic; font-size: 1.35rem; color: var(--dorado); }
+.navidad-bola { transform-box: fill-box; transform-origin: 50% 0; animation: navidad-mece 2.8s ease-in-out infinite alternate; }
+.navidad-bola:nth-of-type(2n) { animation-delay: -1.4s; }
+.navidad-bola:nth-of-type(3n) { animation-duration: 3.4s; }
+@keyframes navidad-mece { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.navidad-estrella { transform-box: fill-box; transform-origin: center; animation: navidad-estrella 2.6s ease-in-out infinite; filter: drop-shadow(0 0 4px #f1d27a); }
+@keyframes navidad-estrella { 50% { transform: scale(1.15); opacity: .8; } }
+.navidad-cola { transform-box: fill-box; transform-origin: 10% 90%; animation: navidad-cola 1.8s ease-in-out infinite alternate; }
+@keyframes navidad-cola { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+
+/* Gatitos con gorro: junto a los títulos, en los estados vacíos y asomándose a la pregunta de hoy. */
+:root[data-tema="navidad"] {
+  --gato-gorro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -10 124 122'%3E%3Cpath fill='%23f3e9dc' d='M30 108c-6 0-9-5-7-11l7-28c-6-6-9-14-9-23 0-7 2-13 5-18l-2-20c0-3 3-5 5-3l15 12c5-2 10-3 16-3s11 1 16 3l15-12c2-2 5 0 5 3l-2 20c3 5 5 11 5 18 0 9-3 17-9 23l7 28c2 6-1 11-7 11z'/%3E%3Cellipse cx='47' cy='44' rx='4.5' ry='6' fill='%23140a0e'/%3E%3Cellipse cx='73' cy='44' rx='4.5' ry='6' fill='%23140a0e'/%3E%3Cpath d='M56 55l4 4 4-4z' fill='%23a8344f'/%3E%3Cpath d='M60 59c-2 4-6 5-9 3M60 59c2 4 6 5 9 3' stroke='%23140a0e' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3Cpath d='M28 28 C34 4 64 -10 100 0 C92 6 88 14 88 26 Z' fill='%23b3283a'/%3E%3Crect x='24' y='22' width='70' height='12' rx='6' fill='%23fdf8f0'/%3E%3Ccircle cx='102' cy='2' r='7' fill='%23fdf8f0'/%3E%3C/svg%3E");
+  --gato-asoma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='14 -10 96 70'%3E%3Cpath fill='%23f3e9dc' d='M21 60c0-7 0-13 5-18l-2-20c0-3 3-5 5-3l15 12c5-2 10-3 16-3s11 1 16 3l15-12c2-2 5 0 5 3l-2 20c5 5 5 11 5 18z'/%3E%3Cellipse cx='47' cy='44' rx='4.5' ry='6' fill='%23140a0e'/%3E%3Cellipse cx='73' cy='44' rx='4.5' ry='6' fill='%23140a0e'/%3E%3Cpath d='M56 55l4 4 4-4z' fill='%23a8344f'/%3E%3Cpath d='M28 28 C34 4 64 -10 100 0 C92 6 88 14 88 26 Z' fill='%23b3283a'/%3E%3Crect x='24' y='22' width='70' height='12' rx='6' fill='%23fdf8f0'/%3E%3Ccircle cx='102' cy='2' r='7' fill='%23fdf8f0'/%3E%3Cellipse cx='34' cy='60' rx='8' ry='5' fill='%23f3e9dc'/%3E%3Cellipse cx='86' cy='60' rx='8' ry='5' fill='%23f3e9dc'/%3E%3C/svg%3E");
+}
+:root[data-tema="navidad"] .titulo-pantalla::after {
+  content: ''; display: inline-block; width: 1.15em; height: 1.15em; margin-left: .3em; vertical-align: -.1em;
+  background: var(--gato-gorro) center / contain no-repeat;
+}
+:root[data-tema="navidad"] .vacio::before {
+  content: ''; display: block; width: 74px; height: 74px; margin: 0 auto 10px;
+  background: var(--gato-gorro) center / contain no-repeat;
+}
+:root[data-tema="navidad"] .del-dia { overflow: visible; }
+:root[data-tema="navidad"] .del-dia::after {
+  content: ''; position: absolute; top: -34px; right: 22px; width: 58px; height: 42px; pointer-events: none;
+  background: var(--gato-asoma) center bottom / contain no-repeat;
+}
+/* Las tarjetas principales llevan un filo verde pino. */
+:root[data-tema="navidad"] :is(.del-dia, .tarjeta-seccion) { box-shadow: inset 0 -3px 0 rgba(var(--pino-rgb), .9), 0 10px 30px rgba(0, 0, 0, .35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .navidad-nieve { display: none; }
+  .navidad-bombillo, .navidad-bola, .navidad-estrella, .navidad-cola { animation: none !important; }
+}
