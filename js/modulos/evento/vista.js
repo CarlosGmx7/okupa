@@ -3,7 +3,7 @@
 import { el, movimientoReducido } from '../../nucleo/ui.js';
 import { exigirPareja } from '../../nucleo/pantallas-pareja.js';
 import { APERTURA_EVENTO_MS } from '../../nucleo/evento.js';
-import { listarMomentos, leerMedio, leerFinal, leerRespuesta, responderSi, mesDe } from './datos.js';
+import { listarMomentos, leerMedio, leerFinal, leerRespuesta, responderSi, mesDe, marcarListo, leerMiListo, escucharListoDelOtro, estanJuntos } from './datos.js';
 import { crearRasca } from './rasca.js';
 import { gato, huella, corazon } from './dibujos.js';
 
@@ -439,20 +439,61 @@ export function crearVistaEvento({ ahora = Date.now, reproducir = (audio) => aud
       pintarRecorrido();
       precargar(momentos[abiertos]);
     };
-    zona.replaceChildren(el('div', { clase: 'evento-vista-portada' },
+    // Para empezar tocan los dos (cada uno en su celular): se marca «listo» y se espera el del otro.
+    let espera = null;
+    const pararEspera = () => {
+      if (!espera) return;
+      clearInterval(espera.latido);
+      espera.dejar?.();
+      espera.caja.remove();
+      opcionesPortada.hidden = false;
+      espera = null;
+    };
+    function juntos(opciones) {
+      if (espera) return;
+      // El toque desbloquea el audio, para que pueda sonar cuando el otro toque.
+      if (audio) Promise.resolve().then(() => reproducir(audio)).then(() => { if (!musicaActiva) audio.pause(); }).catch(() => {});
+      const estado = el('p', { clase: 'evento-vista-juntos-estado', role: 'status', 'aria-live': 'polite' }, 'Esperando a tu pareja…');
+      const caja = el('div', { clase: 'evento-vista-juntos' },
+        el('div', { clase: 'evento-vista-juntos-marcas' },
+          el('span', { clase: 'evento-vista-juntos-marca lista' }, 'Tú ✓'),
+          el('span', { clase: 'evento-vista-juntos-marca' }, 'Tu pareja …')),
+        estado,
+        el('p', { clase: 'evento-vista-juntos-ayuda' }, 'Los dos tienen que tocar el botón, cada uno en su celular.'),
+        el('button', { clase: 'boton', type: 'button', onclick: pararEspera }, 'Cancelar'));
+      opcionesPortada.hidden = true;
+      portada.append(caja);
+      let mio = null;
+      let otro = null;
+      const revisar = () => {
+        if (espera?.caja === caja && estanJuntos(mio, otro)) { pararEspera(); empezar(opciones); }
+      };
+      const latir = () => marcarListo(nube, pareja)
+        .then(() => leerMiListo(nube, pareja))
+        .then((d) => { mio = d; estado.textContent = 'Esperando a tu pareja…'; revisar(); })
+        .catch(() => { estado.textContent = 'No se pudo avisar. Revisa la conexión; se sigue intentando…'; });
+      espera = { caja, latido: setInterval(latir, 30000), dejar: null };
+      espera.dejar = escucharListoDelOtro(nube, pareja, (d) => { otro = d; revisar(); });
+      latir();
+    }
+
+    const opcionesPortada = abiertos > 0
+      ? el('div', { clase: 'evento-vista-portada-opciones' },
+        el('button', { clase: 'boton boton-principal boton-grande', type: 'button', onclick: () => juntos({ desdeInicio: true }) }, 'Recorrer desde el inicio'),
+        el('button', { clase: 'boton', type: 'button', onclick: () => juntos() }, 'Ver todo desbloqueado'))
+      : el('button', { clase: 'boton boton-principal boton-grande', type: 'button', onclick: () => juntos() }, 'Toca para empezar');
+    // Si ya se vio algo (en este celular) o ya respondió, se puede repetir desde el inicio o verlo todo abierto.
+    const portada = el('div', { clase: 'evento-vista-portada' },
       fondoFlotante(),
       gato('evento-gato evento-vista-portada-gato'),
       el('p', { clase: 'evento-vista-portada-texto' }, 'Algo especial para ti'),
-      // Si ya se vio algo (en este celular) o ya respondió, se puede repetir desde el inicio o verlo todo abierto.
-      abiertos > 0
-        ? el('div', { clase: 'evento-vista-portada-opciones' },
-          el('button', { clase: 'boton boton-principal boton-grande', type: 'button', onclick: () => empezar({ desdeInicio: true }) }, 'Recorrer desde el inicio'),
-          el('button', { clase: 'boton', type: 'button', onclick: () => empezar() }, 'Ver todo desbloqueado'))
-        : el('button', { clase: 'boton boton-principal boton-grande', type: 'button', onclick: () => empezar() }, 'Toca para empezar')));
+      opcionesPortada);
+    zona.replaceChildren(portada);
 
     // Al salir: se apaga la música y se sueltan los archivos.
     window.addEventListener('hashchange', () => {
       salio = true;
+      pararEspera();
       audio?.pause();
       document.body.classList.remove('evento-escena-abierta');
       document.querySelectorAll('.evento-vista-escena, .evento-vista-fiesta').forEach((n) => n.remove());

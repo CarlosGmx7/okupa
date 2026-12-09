@@ -216,6 +216,29 @@ export async function responderSi(nube, pareja) {
   await nube.escribir(rutaRespuesta(pareja), { si: true, de: pareja.lugar, en: nube.horaServidor() });
 }
 
+// Empezar juntos: cada celular marca su «listo» (con la hora del servidor) y escucha el del otro.
+export const VENTANA_JUNTOS_MS = 90000;
+const rutaInicio = (pareja, lugar) => `parejas/${pareja.codigo}/evento_inicio/${lugar}`;
+const otroLugar = (lugar) => (lugar === 'a' ? 'b' : 'a');
+const msDeHora = (en) => (typeof en?.toMillis === 'function' ? en.toMillis()
+  : typeof en?.seconds === 'number' ? en.seconds * 1000 : typeof en === 'number' ? en : NaN);
+
+export async function marcarListo(nube, pareja) {
+  await nube.escribir(rutaInicio(pareja, pareja.lugar), { listo: true, en: nube.horaServidor() });
+}
+export async function leerMiListo(nube, pareja) {
+  return (await nube.leer(rutaInicio(pareja, pareja.lugar))) ?? null;
+}
+export function escucharListoDelOtro(nube, pareja, fn) {
+  return nube.escuchar(rutaInicio(pareja, otroLugar(pareja.lugar)), fn, { sondeoMs: 4000 });
+}
+// Los dos tocaron: los dos «listo» con horas del servidor a menos de 90 s (así no vale uno viejo).
+export function estanJuntos(mio, otro) {
+  const a = msDeHora(mio?.en);
+  const b = msDeHora(otro?.en);
+  return Boolean(mio?.listo && otro?.listo) && Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= VENTANA_JUNTOS_MS;
+}
+
 // «Mes N» del recorrido: 1 + meses completos entre la primera fecha y esta ('AAAA-MM-DD').
 export function mesDe(fecha, primera) {
   const [a1, m1, d1] = primera.split('-').map(Number);

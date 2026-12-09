@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore';
 
 const CODIGO = 'K7PQ2M';
 const RUTA = `parejas/${CODIGO}`;
@@ -99,5 +99,22 @@ describe('evento: final y respuesta', () => {
     await assertFails(setDoc(d('u2', 'evento_respuesta/respuesta'), { si: true, de: 'b', en: serverTimestamp() }));
     await assertSucceeds(getDoc(d('u2', 'evento_respuesta/respuesta')));
     await assertFails(getDoc(d('u9', 'evento_respuesta/respuesta')));
+  });
+});
+
+describe('evento: inicio juntos', () => {
+  it('cada uno marca solo su propio «listo» con la hora del servidor; los dos se leen', async () => {
+    const listo = () => ({ listo: true, en: serverTimestamp() });
+    await assertSucceeds(setDoc(d('u1', 'evento_inicio/a'), listo()));
+    await assertSucceeds(setDoc(d('u1', 'evento_inicio/a'), listo())); // el latido lo reescribe
+    await assertSucceeds(setDoc(d('u2', 'evento_inicio/b'), listo()));
+    await assertFails(setDoc(d('u1', 'evento_inicio/b'), listo()));
+    await assertFails(setDoc(d('u9', 'evento_inicio/a'), listo()));
+    await assertFails(setDoc(d('u1', 'evento_inicio/a'), { ...listo(), extra: 1 }));
+    await assertFails(setDoc(d('u1', 'evento_inicio/a'), { listo: true, en: new Date() }));
+    await assertSucceeds(getDoc(d('u2', 'evento_inicio/a')));
+    await assertSucceeds(getDoc(d('u1', 'evento_inicio/b')));
+    await assertFails(getDoc(d('u9', 'evento_inicio/a')));
+    await assertFails(deleteDoc(d('u1', 'evento_inicio/a')));
   });
 });

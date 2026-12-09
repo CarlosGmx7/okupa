@@ -176,6 +176,16 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // Para empezar el evento los dos tocan el botón: cada uno marca su «listo» (con latido) y ve el del otro.
+      match /evento_inicio/{lugar} {
+        allow read: if esMiembro(codigo);
+        allow create, update: if esMiembro(codigo) && lugar == miLugar(codigo)
+          && request.resource.data.keys().hasOnly(['listo', 'en'])
+          && request.resource.data.listo == true
+          && request.resource.data.en == request.time;
+        allow delete: if false;
+      }
+
       match /perfiles/{lugar} { allow read, write: if esMiembro(codigo); }
       match /partidas/{id} { allow read, write: if esMiembro(codigo); }
       match /estado/{doc} { allow read, write: if esMiembro(codigo); }
