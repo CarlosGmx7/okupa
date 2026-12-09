@@ -49,10 +49,10 @@ prueba('probable: marcarVistas', () => {
 });
 
 prueba('probable: opcionesVoto', () => {
-  igual(opcionesVoto({ a: 'Carlos', b: 'Sofi' }, 'a').map((o) => o.texto), ['Carlos', 'Sofi', 'Los dos']);
-  igual(opcionesVoto({ a: 'Carlos', b: null }, 'a').map((o) => o.texto), ['Carlos', 'Tu pareja', 'Los dos']);
-  igual(opcionesVoto({ a: null, b: 'Sofi' }, 'a').map((o) => o.texto), ['Yo', 'Sofi', 'Los dos']);
-  igual(opcionesVoto({ a: 'Carlos', b: 'Sofi' }, 'a').map((o) => o.valor), ['a', 'b', 'todos']);
+  igual(opcionesVoto({ a: 'Carlos', b: 'Sofi' }, 'a').map((o) => o.texto), ['Carlos', 'Sofi', 'Los dos', 'Ninguno de los dos']);
+  igual(opcionesVoto({ a: 'Carlos', b: null }, 'a').map((o) => o.texto), ['Carlos', 'Tu pareja', 'Los dos', 'Ninguno de los dos']);
+  igual(opcionesVoto({ a: null, b: 'Sofi' }, 'a').map((o) => o.texto), ['Yo', 'Sofi', 'Los dos', 'Ninguno de los dos']);
+  igual(opcionesVoto({ a: 'Carlos', b: 'Sofi' }, 'a').map((o) => o.valor), ['a', 'b', 'todos', 'ninguno']);
 });
 
 prueba('probable: votaronTodos y reveladas', () => {
@@ -70,6 +70,7 @@ prueba('probable: coincidieron', () => {
   verdadero(coincidieron({ a: 'todos', b: 'todos' }));
   verdadero(!coincidieron({ a: 'a', b: 'todos' }));
   verdadero(!coincidieron({ a: 'a' }));
+  verdadero(coincidieron({ a: 'ninguno', b: 'ninguno' }));
 });
 
 prueba('probable: resumen', () => {
@@ -79,4 +80,6 @@ prueba('probable: resumen', () => {
   );
   igual(resumen([{ a: 'a', b: 'todos' }], ['a', 'b']), { total: 1, coincidencias: 0, elegido: { a: 1, b: 1 } });
   igual(resumen([{ a: 'b', b: 'b' }], ['a', 'b']), { total: 1, coincidencias: 1, elegido: { a: 0, b: 1 } });
+  // «Ninguno de los dos» no le suma a nadie.
+  igual(resumen([{ a: 'ninguno', b: 'ninguno' }, { a: 'ninguno', b: 'a' }], ['a', 'b']), { total: 2, coincidencias: 1, elegido: { a: 1, b: 0 } });
 });

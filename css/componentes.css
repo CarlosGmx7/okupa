@@ -1169,7 +1169,6 @@ ul.chips { padding: 0; margin: 0; list-style: none; }
 .opciones-voto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .opciones-voto .opcion-juego { padding: 10px 6px; hyphens: auto; }
 .opciones-voto .opcion-juego { overflow-wrap: anywhere; }
-.opciones-voto .opcion-juego:last-child { grid-column: 1 / -1; }
 .revelado-votos { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
 .revelado-fila { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 14px; border-radius: 16px; background: rgba(0, 0, 0, .2); border: 1px solid var(--dorado-suave); }
 .revelado-nombre { color: var(--tenue); overflow-wrap: anywhere; min-width: 0; }

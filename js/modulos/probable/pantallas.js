@@ -455,7 +455,7 @@ export function crearPantallasProbable({ cargar, ahora = () => performance.now()
     return boton;
   }
 
-  const nombreEleccion = (ronda, v) => (v === 'a' || v === 'b' ? (ronda.nombres?.[v] || 'Tu pareja') : v === 'todos' ? 'Los dos' : 'Sin voto');
+  const nombreEleccion = (ronda, v) => (v === 'a' || v === 'b' ? (ronda.nombres?.[v] || 'Tu pareja') : v === 'todos' ? 'Los dos' : v === 'ninguno' ? 'Ninguno de los dos' : 'Sin voto');
   const temaDe = (id) => TEMAS.find((t) => t.id === id)?.nombre ?? 'Ronda';
   const fechaDe = (ms) => (Number.isFinite(ms) ? new Date(ms).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 

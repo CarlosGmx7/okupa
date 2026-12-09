@@ -65,6 +65,7 @@ export function opcionesVoto(nombres, yo) {
     { valor: 'a', texto: texto('a') },
     { valor: 'b', texto: texto('b') },
     { valor: 'todos', texto: 'Los dos' },
+    { valor: 'ninguno', texto: 'Ninguno de los dos' },
   ];
 }
 
@@ -91,7 +92,7 @@ export function resumen(votosPorFrase, lugares) {
   for (const votos of votosPorFrase) {
     if (coincidieron(votos)) coincidencias++;
     // Cada lugar cuenta a lo sumo una vez por frase: si lo eligió algún voto
-    // (el suyo o 'todos').
+    // (el suyo o 'todos'); 'ninguno' no le suma a nadie.
     const vs = Object.values(votos || {});
     for (const l of lugares) if (vs.some((v) => v === l || v === 'todos')) elegido[l]++;
   }

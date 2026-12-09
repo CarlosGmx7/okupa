@@ -7,7 +7,7 @@ export const MAX_GUARDADAS = 100;
 
 const LUGARES = ['a', 'b'];
 const rutaMarca = (codigo, id) => `parejas/${codigo}/probable_guardadas/${id}`;
-const eleccion = (v) => (v === 'a' || v === 'b' || v === 'todos' ? v : null);
+const eleccion = (v) => (v === 'a' || v === 'b' || v === 'todos' || v === 'ninguno' ? v : null);
 const esFrase = (f) => f !== null && typeof f === 'object' && !Array.isArray(f) && typeof f.texto === 'string';
 const esRonda = (r) => r !== null && typeof r === 'object' && typeof r.id === 'string' && Array.isArray(r.frases) && r.frases.every(esFrase);
 

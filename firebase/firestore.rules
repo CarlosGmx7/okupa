@@ -213,7 +213,7 @@ service cloud.firestore {
           allow create: if esMiembro(codigo) && valido() && esMio()
             && exists(salaRuta()) && get(salaRuta()).data.estado == 'jugando'
             && request.resource.data.keys().hasOnly(['voto'])
-            && request.resource.data.voto in ['a', 'b', 'todos'];
+            && request.resource.data.voto in ['a', 'b', 'todos', 'ninguno'];
           allow update: if false;
           allow delete: if esMiembro(codigo)
             && exists(salaRuta()) && get(salaRuta()).data.estado in ['terminada', 'cancelada'];

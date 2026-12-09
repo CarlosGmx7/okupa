@@ -116,7 +116,7 @@ prueba('probable pantallas: el anfitrión espera al otro y puede cancelar', asyn
 prueba('probable pantallas: nadie ve el voto del otro hasta que los dos votan; luego «¡Coincidieron!»', async () => {
   const { a, b } = await enJuego(5);
   verdadero(a.div.textContent.includes('Frase 1 de 5') && a.div.textContent.includes('¿Quién es más probable que…'));
-  igual([...a.div.querySelectorAll('.opcion-juego')].map((x) => x.textContent), ['Carlos', 'Sofi', 'Los dos']);
+  igual([...a.div.querySelectorAll('.opcion-juego')].map((x) => x.textContent), ['Carlos', 'Sofi', 'Los dos', 'Ninguno de los dos']);
   boton(a.div, 'Sofi').click();
   await hasta(() => a.div.textContent.includes('Esperando a Sofi…'));
   await esperar(150);

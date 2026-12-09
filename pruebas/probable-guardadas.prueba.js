@@ -25,7 +25,7 @@ const SALA = {
   id: 'q-abc12', estado: 'terminada', tema: 'divertidas', frases: FRASES,
   votaron: { 0: { a: true, b: true }, 1: { a: true, b: true }, 2: { a: true, b: true }, 3: { a: true } },
 };
-const VOTOS = { 0: { a: 'a', b: 'a' }, 1: { a: 'todos', b: 'b' }, 2: { a: 'b', b: 'b' } };
+const VOTOS = { 0: { a: 'a', b: 'a' }, 1: { a: 'todos', b: 'b' }, 2: { a: 'ninguno', b: 'ninguno' } };
 
 const ronda = (id, fecha = 1) => ({ id, fecha, tema: 'divertidas', nombres: NOMBRES, frases: [{ texto: 'hola mundo', a: 'a', b: 'b' }], coincidencias: 0, total: 1 });
 
@@ -38,7 +38,7 @@ prueba('probable guardadas: la ronda guarda solo las reveladas y coincide con re
   igual(r.frases, [
     { texto: 'hace algo raro 1', a: 'a', b: 'a' },
     { texto: 'hace algo raro 2', a: 'todos', b: 'b' },
-    { texto: 'hace algo raro 3', a: 'b', b: 'b' },
+    { texto: 'hace algo raro 3', a: 'ninguno', b: 'ninguno' },
   ]);
   const res = resumen(Object.values(VOTOS), ['a', 'b']);
   igual([r.coincidencias, r.total], [res.coincidencias, res.total]);
@@ -211,6 +211,7 @@ prueba('probable guardadas: una ronda con «Los dos» y frases sin revelar se gu
   await hasta(() => detalle.textContent.includes('hace algo raro 2'));
   verdadero(!detalle.textContent.includes('hace algo raro 4'), 'la sin revelar no entra');
   verdadero(detalle.textContent.includes('Los dos'), detalle.textContent);
+  verdadero(detalle.textContent.includes('Ninguno de los dos'), detalle.textContent);
   verdadero(detalle.textContent.includes('Carlos') && detalle.textContent.includes('Yuli'));
   igual([...detalle.querySelectorAll('.guardada-frase')].length, 3);
   sinFeos(detalle);

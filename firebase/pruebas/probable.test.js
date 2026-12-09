@@ -135,6 +135,7 @@ describe('probable: votos ocultos', () => {
     await assertFails(setDoc(d('u1', V('0_b')), voto()));
     await assertSucceeds(setDoc(d('u1', V('0_a')), voto('todos')));
     await assertSucceeds(setDoc(d('u2', V('19_b')), voto('a')));
+    await assertSucceeds(setDoc(d('u2', V('0_b')), voto('ninguno')));
   });
   it('voto inválido, clave extra o clave de documento mala se rechazan', async () => {
     await salaEn('jugando');
