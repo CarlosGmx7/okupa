@@ -1617,18 +1617,6 @@ body.evento-escena-abierta .evento-vista-cabecera-gato { animation-play-state: p
 .evento-vista-carta.saltada .evento-vista-dijo,
 .evento-vista-carta.saltada .evento-vista-rasca-tras { animation: none !important; }
 
-/* Empezar juntos: los dos tocan el botón */
-.evento-vista-portada [hidden] { display: none !important; }
-.evento-vista-juntos { display: grid; justify-items: center; gap: 10px; text-align: center; position: relative; }
-.evento-vista-juntos-marcas { display: flex; gap: 10px; }
-.evento-vista-juntos-marca {
-  padding: 8px 14px; border-radius: 999px; border: 1px dashed var(--dorado-suave); color: var(--tenue);
-  animation: evento-respira 1.4s ease-in-out infinite;
-}
-.evento-vista-juntos-marca.lista { border-style: solid; border-color: var(--dorado); color: var(--dorado); animation: none; }
-.evento-vista-juntos-estado { margin: 0; font-family: var(--serif); font-style: italic; font-size: 1.2rem; }
-.evento-vista-juntos-ayuda { margin: 0; font-size: .875rem; color: var(--tenue); max-width: 30ch; }
-@media (prefers-reduced-motion: reduce) { .evento-vista-juntos-marca { animation: none; } }
 
 /* ---------- Tema Navidad con gatos ---------- */
 /* Nieve: dos capas de copos que bajan despacio detrás del contenido (solo transform: no repinta la pantalla). */

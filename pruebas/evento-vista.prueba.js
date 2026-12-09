@@ -4,7 +4,7 @@ import { almacenEnMemoria } from './pareja.prueba.js';
 import { crearPareja, unirse } from '../js/nucleo/pareja.js';
 import { APERTURA_EVENTO_MS } from '../js/nucleo/evento.js';
 import { crearVistaEvento } from '../js/modulos/evento/vista.js';
-import { asegurarAutor, subirMomento, guardarFinal, leerRespuesta, responderSi, marcarListo, estanJuntos } from '../js/modulos/evento/datos.js';
+import { asegurarAutor, subirMomento, guardarFinal, leerRespuesta, responderSi } from '../js/modulos/evento/datos.js';
 import { hasta, boton } from './diario-pantallas.prueba.js';
 import { crearRasca, partePelada } from '../js/modulos/evento/rasca.js';
 
@@ -28,14 +28,10 @@ async function escenario({ final = { carta: 'Texto de la carta', textoNo: 'Frase
     await subirMomento(a.nube, a.pareja, { fecha: fechas[i], titulo: `t${i}`, nota: `n${i}`, archivos }, { orden: i });
   }
   if (final) await guardarFinal(a.nube, a.pareja, final);
-  a.otro = b;
-  b.otro = a;
   return { a, b };
 }
 
-// Por defecto la otra persona ya tocó «empezar» (para empezar hacen falta los dos).
-async function abrir(cel, { ahora = DESPUES, reproducir = () => Promise.resolve(), otroListo = true } = {}) {
-  if (otroListo && cel.otro) await marcarListo(cel.otro.nube, cel.otro.pareja);
+async function abrir(cel, { ahora = DESPUES, reproducir = () => Promise.resolve() } = {}) {
   const div = document.createElement('div');
   document.body.append(div);
   const vista = crearVistaEvento({ ahora: () => ahora, reproducir });
@@ -408,43 +404,5 @@ prueba('evento vista: con la carta ya escrita (sin animación) no salen las flec
   await empezar(div, 'Ver todo desbloqueado');
   await hasta(() => div.querySelector('.evento-vista-carta'));
   igual(div.querySelector('.evento-vista-saltar'), null);
-  limpiar(div);
-});
-
-prueba('evento: estanJuntos pide los dos «listo» con horas a menos de 90 s', () => {
-  const t = 1_000_000;
-  verdadero(estanJuntos({ listo: true, en: t }, { listo: true, en: t + 89_000 }));
-  verdadero(!estanJuntos({ listo: true, en: t }, { listo: true, en: t + 91_000 }));
-  verdadero(!estanJuntos({ listo: true, en: t }, null));
-  verdadero(!estanJuntos(null, { listo: true, en: t }));
-  verdadero(!estanJuntos({ listo: true, en: null }, { listo: true, en: t }));
-  verdadero(estanJuntos({ listo: true, en: { toMillis: () => t } }, { listo: true, en: { seconds: t / 1000 } }));
-});
-
-prueba('evento vista: para empezar tocan los dos; con uno solo espera, y empieza en los dos celulares', async () => {
-  const { a, b } = await escenario();
-  const divA = await abrir(a, { otroListo: false });
-  await hasta(() => boton(divA, 'Toca para empezar'));
-  boton(divA, 'Toca para empezar').click();
-  await hasta(() => textoDe(divA).includes('Esperando a tu pareja'));
-  await new Promise((r) => setTimeout(r, 80));
-  igual(momentos(divA).length, 0);
-  const divB = await abrir(b, { otroListo: false });
-  await hasta(() => boton(divB, 'Toca para empezar'));
-  boton(divB, 'Toca para empezar').click();
-  await hasta(() => momentos(divB).length === 3);
-  await hasta(() => momentos(divA).length === 3);
-  limpiar(divA);
-  limpiar(divB);
-});
-
-prueba('evento vista: mientras espera, «Cancelar» vuelve a la portada', async () => {
-  const { a } = await escenario({ momentos: 1 });
-  const div = await abrir(a, { otroListo: false });
-  await hasta(() => boton(div, 'Toca para empezar'));
-  boton(div, 'Toca para empezar').click();
-  await hasta(() => boton(div, 'Cancelar'));
-  boton(div, 'Cancelar').click();
-  await hasta(() => boton(div, 'Toca para empezar') && !textoDe(div).includes('Esperando a tu pareja'));
   limpiar(div);
 });
